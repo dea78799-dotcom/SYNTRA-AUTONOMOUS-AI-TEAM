@@ -5,7 +5,7 @@
 **Provider:** OpenAI API  
 **Language:** Python 3.11+
 
-SYNTRA Autonomous AI Team is a supervised multi-agent framework. One AI CEO plans work and delegates it to ten specialist agents: Research, Developer, Frontend, Backend, Database, Security, Testing, Code Reviewer, DevOps, and Business.
+SYNTRA Autonomous AI Team is a supervised multi-agent framework. One AI CEO plans work and delegates it to nine specialist agents: Research, Developer, Frontend, Backend, Database, Security, QA & Code Review, DevOps, and Business.
 
 ## Important architecture note
 
@@ -16,7 +16,7 @@ The ten specialist agents are role-based workers, not ten separate ChatGPT accou
 - FastAPI service with health and team endpoints.
 - CEO planning endpoint: `POST /api/plan`.
 - Supervised team run endpoint: `POST /api/run`.
-- Ten specialist agent roles.
+- Nine specialist agent roles.
 - Structured JSON outputs and basic tests.
 - GitHub Actions test workflow.
 
