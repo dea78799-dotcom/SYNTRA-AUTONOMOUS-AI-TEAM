@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 AgentRole = Literal[
     "research", "developer", "frontend", "backend", "database",
-    "security", "testing", "reviewer", "devops", "business"
+    "security", "qa_reviewer", "devops", "business"
 ]
 
 
