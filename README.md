@@ -9,7 +9,7 @@ SYNTRA Autonomous AI Team is a supervised multi-agent framework. One AI CEO plan
 
 ## Important architecture note
 
-The ten specialist agents are role-based workers, not ten separate ChatGPT accounts. They share one configured OpenAI API connection and model. Each model call can incur API charges. ChatGPT subscriptions do not include OpenAI API credits. Keep usage limits enabled and never publish API keys.
+The team has ten agents total: one CEO plus nine specialist workers. They are role-based workers, not ten separate ChatGPT accounts. They share one configured OpenAI API connection and model. Each model call can incur API charges. ChatGPT subscriptions do not include OpenAI API credits. Keep usage limits enabled and never publish API keys.
 
 ## Current v0.1.0 capabilities
 
@@ -46,7 +46,7 @@ Agents produce plans and recommendations only. They do not edit repository files
 ## API endpoints
 
 - `GET /health` — service health and version.
-- `GET /api/team` — list the ten specialist agents.
+- `GET /api/team` — list the nine specialist workers and CEO.
 - `POST /api/plan` — ask the CEO to create a plan (one model call).
 - `POST /api/run` — create a plan and request specialist reports (up to eleven model calls).
 
