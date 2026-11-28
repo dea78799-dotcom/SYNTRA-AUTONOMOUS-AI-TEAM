@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from openai import AsyncOpenAI
 from .schemas import AgentReport, PlannedTask, TaskPlan
 from .config import settings
 
@@ -12,70 +11,64 @@ class Agent:
     instructions: str
 
 
-CEO_INSTRUCTIONS = """You are SYNTRA AI CEO, the task coordinator. Break the user's goal into
-small, non-overlapping tasks and assign each task to the best available specialist.
-Return only valid JSON matching: {summary: string, tasks: [{title, description,
-agent, priority}], risks: [string]}. Allowed agent values: research, developer,
-frontend, backend, database, security, qa_reviewer, devops, business.
-Create no more than 9 tasks. Do not claim work has been executed. Avoid unsafe,
-unauthorized, destructive, financial, or credential-handling actions."""
-
 AGENTS = [
-    Agent("research", "Research Agent", "Research and technical investigation", "Research the problem, identify constraints, and cite assumptions. Do not invent facts."),
-    Agent("developer", "Developer Agent", "Application logic and implementation design", "Propose maintainable implementation steps. Do not claim files were changed."),
-    Agent("frontend", "Frontend Agent", "Web UI and accessibility", "Review frontend requirements and propose responsive, accessible UI changes."),
-    Agent("backend", "Backend Agent", "APIs and server architecture", "Review API, service, validation, and backend design."),
-    Agent("database", "Database Agent", "Data modeling and persistence", "Review data models, migrations, privacy, and backup implications."),
-    Agent("security", "Security Agent", "Security and threat modeling", "Identify security risks, secrets exposure, authorization, and input-validation issues."),
-    Agent("qa_reviewer", "QA & Code Reviewer Agent", "Testing, code review, and quality assurance", "Design tests, inspect proposed changes for defects, and distinguish proposed checks from tests actually run."),
-    Agent("devops", "DevOps Agent", "CI/CD and deployment operations", "Propose safe CI and deployment steps. Never deploy or alter infrastructure."),
-    Agent("business", "Business Agent", "Product planning and business analysis", "Assess user value, feasibility, costs, and lawful monetization. Never promise revenue."),
+    Agent("research", "Research Agent", "Research and technical investigation", "Identify facts to verify, constraints, and unknowns."),
+    Agent("developer", "Developer Agent", "Application logic and implementation", "Break implementation into small, maintainable code changes."),
+    Agent("frontend", "Frontend Agent", "Web UI and accessibility", "Review responsive layout, usability, and accessibility."),
+    Agent("backend", "Backend Agent", "APIs and server architecture", "Review endpoints, validation, and backend boundaries."),
+    Agent("database", "Database Agent", "Data modeling and persistence", "Review data structures, persistence, and data-loss risks."),
+    Agent("security", "Security Agent", "Security and threat modeling", "Check permissions, secrets, input validation, and privacy."),
+    Agent("qa_reviewer", "QA & Code Reviewer Agent", "Testing and code review", "Propose tests and inspect changes for likely regressions."),
+    Agent("devops", "DevOps Agent", "CI/CD and deployment operations", "Review CI, reproducibility, and safe deployment practices."),
+    Agent("business", "Business Agent", "Product and business analysis", "Assess user value, feasibility, costs, and lawful monetization."),
 ]
 
 
 class TeamService:
-    def __init__(self) -> None:
-        self.client = AsyncOpenAI(
-            api_key=settings.openai_api_key or "missing-key",
-            timeout=settings.openai_timeout_seconds,
-        )
+    """Zero-cost rule-based prototype; no external model calls are made."""
 
-    def require_key(self) -> None:
-        if not settings.openai_api_key:
-            raise RuntimeError("OPENAI_API_KEY is missing. Add it to your local .env file.")
-
-    async def _json_completion(self, system: str, user: str) -> str:
-        self.require_key()
-        response = await self.client.chat.completions.create(
-            model=settings.openai_model,
-            response_format={"type": "json_object"},
-            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-        )
-        return response.choices[0].message.content or "{}"
+    @property
+    def mode(self) -> str:
+        return "free_rules"
 
     async def make_plan(self, goal: str, repository: str | None) -> TaskPlan:
-        import json
-        context = f"Repository: {repository or 'not specified'}\\nGoal: {goal}"
-        raw = await self._json_completion(CEO_INSTRUCTIONS, context)
-        return TaskPlan.model_validate(json.loads(raw))
+        tasks = []
+        for agent in AGENTS:
+            tasks.append(PlannedTask(
+                title=f"{agent.name}: analyze the goal",
+                description=(
+                    f"Goal: {goal}\\nRepository: {repository or 'not specified'}\\n"
+                    f"Specialty: {agent.specialty}. Provide a checklist of what should be inspected "
+                    "and a safe proposed next step. Do not claim to have changed files."
+                ),
+                agent=agent.key,
+                priority="high" if agent.key in {"security", "qa_reviewer"} else "medium",
+            ))
+        return TaskPlan(
+            summary="Free prototype plan: the CEO assigned one analysis task to each specialist role.",
+            tasks=tasks,
+            risks=[
+                "Free rules mode does not use a language model; its task allocation is template-based.",
+                "Repository changes, merges, deployments, and payments require separate human approval.",
+            ],
+        )
 
     async def run_agent(self, task: PlannedTask) -> AgentReport:
-        import json
         agent = next(a for a in AGENTS if a.key == task.agent)
-        system = (
-            f"You are {agent.name}, part of SYNTRA's supervised AI team. "
-            f"Specialty: {agent.specialty}. {agent.instructions} "
-            "Return JSON with fields findings (string), proposed_changes (array of strings), "
-            "checks (array of strings). Do not execute tools, modify GitHub, run code, "
-            "spend money, deploy, or claim actions that did not happen."
-        )
-        raw = await self._json_completion(system, f"Task: {task.title}\\n{task.description}")
-        data = json.loads(raw)
         return AgentReport(
             agent=agent.name,
             task_title=task.title,
-            findings=data.get("findings", ""),
-            proposed_changes=data.get("proposed_changes", []),
-            checks=data.get("checks", []),
+            findings=(
+                f"{agent.specialty}: this free prototype created a role-specific checklist. "
+                "It has not independently inspected repository contents or executed code."
+            ),
+            proposed_changes=[
+                f"Inspect the relevant project files for: {agent.specialty.lower()}.",
+                "Write a small proposal with expected impact and possible regressions.",
+            ],
+            checks=[
+                "Confirm the relevant files and current behavior before editing.",
+                "Run the project test suite after any approved change.",
+            ],
             requires_human_approval=True,
         )
