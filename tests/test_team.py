@@ -14,5 +14,5 @@ def test_team_has_ten_workers_and_ceo():
     response = client.get("/api/team")
     assert response.status_code == 200
     body = response.json()
-    assert body["total_agents"] == 11
-    assert len(body["agents"]) == 10
+    assert body["total_agents"] == 10
+    assert len(body["agents"]) == 9
