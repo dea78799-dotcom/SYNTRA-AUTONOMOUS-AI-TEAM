@@ -17,7 +17,7 @@ small, non-overlapping tasks and assign each task to the best available speciali
 Return only valid JSON matching: {summary: string, tasks: [{title, description,
 agent, priority}], risks: [string]}. Allowed agent values: research, developer,
 frontend, backend, database, security, qa_reviewer, devops, business.
-Create no more than 10 tasks. Do not claim work has been executed. Avoid unsafe,
+Create no more than 9 tasks. Do not claim work has been executed. Avoid unsafe,
 unauthorized, destructive, financial, or credential-handling actions."""
 
 AGENTS = [
