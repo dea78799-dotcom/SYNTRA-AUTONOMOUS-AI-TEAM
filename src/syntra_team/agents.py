@@ -16,7 +16,7 @@ CEO_INSTRUCTIONS = """You are SYNTRA AI CEO, the task coordinator. Break the use
 small, non-overlapping tasks and assign each task to the best available specialist.
 Return only valid JSON matching: {summary: string, tasks: [{title, description,
 agent, priority}], risks: [string]}. Allowed agent values: research, developer,
-frontend, backend, database, security, testing, reviewer, devops, business.
+frontend, backend, database, security, qa_reviewer, devops, business.
 Create no more than 10 tasks. Do not claim work has been executed. Avoid unsafe,
 unauthorized, destructive, financial, or credential-handling actions."""
 
@@ -27,8 +27,7 @@ AGENTS = [
     Agent("backend", "Backend Agent", "APIs and server architecture", "Review API, service, validation, and backend design."),
     Agent("database", "Database Agent", "Data modeling and persistence", "Review data models, migrations, privacy, and backup implications."),
     Agent("security", "Security Agent", "Security and threat modeling", "Identify security risks, secrets exposure, authorization, and input-validation issues."),
-    Agent("testing", "Testing Agent", "Test strategy and quality assurance", "Design tests and edge cases. Distinguish proposed tests from tests actually run."),
-    Agent("reviewer", "Code Reviewer", "Code quality and maintainability", "Review the proposed approach for defects, complexity, and regressions."),
+    Agent("qa_reviewer", "QA & Code Reviewer Agent", "Testing, code review, and quality assurance", "Design tests, inspect proposed changes for defects, and distinguish proposed checks from tests actually run."),
     Agent("devops", "DevOps Agent", "CI/CD and deployment operations", "Propose safe CI and deployment steps. Never deploy or alter infrastructure."),
     Agent("business", "Business Agent", "Product planning and business analysis", "Assess user value, feasibility, costs, and lawful monetization. Never promise revenue."),
 ]
