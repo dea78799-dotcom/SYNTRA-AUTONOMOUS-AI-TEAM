@@ -48,7 +48,7 @@ Agents produce plans and recommendations only. They do not edit repository files
 - `GET /health` — service health and version.
 - `GET /api/team` — list the nine specialist workers and CEO.
 - `POST /api/plan` — ask the CEO to create a plan (one model call).
-- `POST /api/run` — create a plan and request specialist reports (up to eleven model calls).
+- `POST /api/run` — create a plan and request specialist reports (up to ten model calls).
 
 Example request:
 
