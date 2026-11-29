@@ -25,7 +25,14 @@ A future language-model adapter can be considered only if a genuinely free and a
 - JSON and Markdown scan report formats; optional output file is local only.
 - Automated tests run in GitHub Actions.
 
-## v0.3.0 patch proposal workflow\n\n- `POST /api/proposals/{owner}/{repository}` scans a public repository and returns allowlisted patch previews.\n- The first supported proposal is a generic `.gitignore` when one is missing.\n- Proposals are unified diffs with `proposed_not_applied` status.\n- This version does not apply patches, create branches, create pull requests, or merge changes. Review the diff and adapt it before any manual use.\n\n## Important scanner limits
+## v0.3.0 patch proposal workflow
+
+- `POST /api/proposals/{owner}/{repository}` scans a public repository and returns allowlisted patch previews.
+- The first supported proposal is a generic `.gitignore` when one is missing.
+- Proposals are unified diffs with `proposed_not_applied` status.
+- This version does not apply patches, create branches, create pull requests, or merge changes. Review the diff and adapt it before any manual use.
+
+## Important scanner limits
 
 The scanner uses GitHub's public read-only API and does not support private repositories. It checks repository structure and filenames only; it does not inspect file contents, prove that secrets are present, perform a full vulnerability audit, or guarantee that a project is safe. GitHub API rate limits may apply.
 
@@ -78,7 +85,8 @@ The scanner only reads public GitHub metadata and the repository tree. It never 
 - `GET /health` — service health and active mode.
 - `GET /api/team` — list the nine specialists and CEO.
 - `POST /api/plan` — create a plan without executing it.
-- `POST /api/run` — generate nine role-specific checklists.\n- `POST /api/proposals/{owner}/{repository}` — generate review-only patch previews.
+- `POST /api/run` — generate nine role-specific checklists.
+- `POST /api/proposals/{owner}/{repository}` — generate review-only patch previews.
 
 ## Run tests
 
