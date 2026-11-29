@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from . import __version__
 from .agents import AGENTS, TeamService
 from .schemas import TaskRequest, RunResponse
-from .scanner import scan_public_repository
+from .scanner import scan_public_repository\nfrom .proposal_engine import proposals_to_dict
 
 app = FastAPI(
     title="SYNTRA Autonomous AI Team",
@@ -57,3 +57,14 @@ async def scan_repository(owner: str, repository: str):
         from fastapi import HTTPException
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return report.to_dict()
+
+
+@app.post("/api/proposals/{owner}/{repository}")
+async def propose_repository_patches(owner: str, repository: str):
+    """Generate review-only patch previews; never applies changes."""
+    try:
+        report = scan_public_repository(f"{owner}/{repository}")
+    except ValueError as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return proposals_to_dict(report)
