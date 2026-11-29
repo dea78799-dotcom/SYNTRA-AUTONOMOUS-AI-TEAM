@@ -225,7 +225,7 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 ## v0.8.4 dependency audit and code quality
 
 - GitHub Actions compiles the Python source with `compileall` before tests.
-- Ruff runs focused correctness checks (`E4,E7,E9,F`) against `src` and `tests`; this avoids broad formatting changes.
+- Ruff runs focused correctness checks (`E4,E9,F`) against `src` and `tests`; this avoids broad formatting changes.
 - `pip-audit` checks the resolved dependencies from `requirements.txt` against its vulnerability database. A finding fails CI and must be reviewed before release.
 - The dependency manifest retains bounded compatible version ranges; CI audits the actual resolved versions on each run. This is not a lockfile or a guarantee against every supply-chain risk.
 - The workflow uses read-only repository permissions and does not deploy, publish packages, or call an AI provider.
