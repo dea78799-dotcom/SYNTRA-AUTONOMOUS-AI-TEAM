@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local shared-memory database (never commit runtime data)
+data/*.sqlite3
+data/*.sqlite3-journal
