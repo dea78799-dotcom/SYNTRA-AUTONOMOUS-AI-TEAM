@@ -1,7 +1,10 @@
 import asyncio
+import logging
+import sqlite3
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -17,6 +20,7 @@ from .config import settings
 from .dashboard import router as dashboard_router
 from .security import require_api_token
 from .security_headers import SecurityHeadersMiddleware
+from .abuse_protection import AbuseProtectionMiddleware
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -48,6 +52,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(AbuseProtectionMiddleware)
+
+
+@app.exception_handler(sqlite3.Error)
+async def sqlite_error_handler(request, exc: sqlite3.Error):
+    """Hide database internals and return a retryable service error."""
+    logging.getLogger(__name__).exception("SQLite operation failed", exc_info=exc)
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Storage temporarily unavailable."},
+        headers={"Retry-After": "1"},
+    )
 app.include_router(dashboard_router)
 
 
