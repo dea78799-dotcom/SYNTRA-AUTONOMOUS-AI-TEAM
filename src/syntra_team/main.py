@@ -63,7 +63,6 @@ class MemoryEventRequest(BaseModel):
 
 class TaskStatusRequest(BaseModel):
     status: str = Field(min_length=1, max_length=30)
-    approved_by: str = Field(min_length=1, max_length=80)
 
 class KnowledgeProposalRequest(BaseModel):
     note: str = Field(min_length=1, max_length=2000)
@@ -71,7 +70,6 @@ class KnowledgeProposalRequest(BaseModel):
 
 class KnowledgeReviewRequest(BaseModel):
     decision: str = Field(min_length=1, max_length=20)
-    reviewed_by: str = Field(min_length=1, max_length=80)
     decision_note: str = Field(default="", max_length=500)
 
 @app.get("/health")
@@ -79,7 +77,7 @@ async def health():
     return {"status": "ok", "version": __version__, "mode": service.mode}
 
 
-@app.get("/api/team")
+@app.get("/api/team", dependencies=[Depends(require_api_token)])
 async def team():
     return {
         "ceo": "SYNTRA AI CEO",
@@ -122,7 +120,7 @@ async def run_team(request: TaskRequest):
     return RunResponse(plan=plan, reports=reports, status="completed", note=note)
 
 
-@app.get("/api/ai/status")
+@app.get("/api/ai/status", dependencies=[Depends(require_api_token)])
 async def ai_status():
     return {
         "mode": service.mode,
@@ -189,13 +187,13 @@ async def list_persistent_tasks(status: str | None = None, plan_id: str | None =
     return {"items": task_store.list_tasks(status=status, plan_id=plan_id, limit=limit)}
 
 @app.patch("/api/tasks/{task_id}", dependencies=[Depends(require_api_token)])
-async def update_persistent_task_status(task_id: str, request: TaskStatusRequest):
-    try: item = task_store.update_status(task_id, request.status, request.approved_by)
+async def update_persistent_task_status(task_id: str, request: TaskStatusRequest, operator: str = Depends(require_api_token)):
+    try: item = task_store.update_status(task_id, request.status, operator)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
     if item is None: raise HTTPException(status_code=404, detail="Task not found.")
     memory_store.record_activity("task_status", f"Task status changed to {item['status']}.",
-                                 f"Task: {item['title'][:180]}. Human reviewer: {request.approved_by[:80]}.")
-    return {"status": "updated", "task": item, "human_approved": True}
+                                 f"Task: {item['title'][:180]}. Authorized operator: {operator}.")
+    return {"status": "updated", "task": item, "approval_basis": "valid_server_bearer_token"}
 
 @app.post("/api/memory/proposals", dependencies=[Depends(require_api_token)])
 async def propose_shared_knowledge(request: KnowledgeProposalRequest):
@@ -210,8 +208,8 @@ async def list_shared_knowledge_proposals(status: str | None = None, limit: int 
     return {"items": items}
 
 @app.patch("/api/memory/proposals/{proposal_id}", dependencies=[Depends(require_api_token)])
-async def review_shared_knowledge(proposal_id: str, request: KnowledgeReviewRequest):
-    try: item = task_store.review_knowledge(proposal_id, request.decision, request.reviewed_by, request.decision_note)
+async def review_shared_knowledge(proposal_id: str, request: KnowledgeReviewRequest, operator: str = Depends(require_api_token)):
+    try: item = task_store.review_knowledge(proposal_id, request.decision, operator, request.decision_note)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
     if item is None: raise HTTPException(status_code=404, detail="Knowledge proposal not found.")
     return {"status": item['status'], "proposal": item, "visible_to_agents": item['status'] == 'approved'}
