@@ -1,7 +1,5 @@
 """Deterministic, review-only task orchestration for the free prototype."""
 from dataclasses import asdict, dataclass
-import re
-
 from .agents import AGENTS
 
 
@@ -32,7 +30,7 @@ class OrchestrationPlan:
 
 # Rules are intentionally explicit and deterministic; they do not call an LLM.
 ROLE_RULES = {
-    "frontend": ("frontend", "ui", "giao diện", "website", "web", "android", "mobile", "responsive", "design"),
+    "frontend": ("frontend", "giao diện", "website", "web", "android", "mobile", "responsive", "design"),
     "backend": ("backend", "api", "fastapi", "server", "endpoint", "máy chủ"),
     "database": ("database", "cơ sở dữ liệu", "sql", "supabase", "sqlite", "postgres"),
     "devops": ("deploy", "deployment", "ci/cd", "github actions", "hosting", "server", "phát hành"),
