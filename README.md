@@ -187,3 +187,14 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Specialist reports are returned by `POST /api/run` but are not yet stored as a separate report history; the dashboard labels this limitation rather than inventing report records.
 - The default `free_rules` mode remains unchanged. The dashboard does not enable Gemini or configure API keys.
 - Dashboard data endpoints are read-only; application API access control remains the deployment operator's responsibility. Do not expose write-capable API endpoints publicly without authentication.
+
+
+## v0.8.1 API security hardening
+
+- Sensitive planning, task-board, shared-memory, scan, and proposal APIs require an HTTP Bearer token.
+- Configure `SYNTRA_API_TOKEN` as a server-side environment secret. If it is missing, protected APIs fail closed with HTTP 503; missing or invalid credentials receive HTTP 401.
+- The dashboard asks for the token when opened and sends it in the Authorization header. Do not save the token in source code, browser storage, Git, screenshots, or chat.
+- `GET /health`, `GET /api/team`, and `GET /api/ai/status` remain public and contain operational metadata only.
+- The reviewer fields `approved_by` and `reviewed_by` remain audit labels, not independent proof of a person's identity. Token holders are trusted operators; do not share the token.
+- Use HTTPS in any hosted deployment. Token authentication is a basic shared-secret gate, not user accounts, role-based access control, or protection against a compromised device.
+- For a minor's project, an adult should configure and manage the server secret and review hosting/provider terms before public deployment.
