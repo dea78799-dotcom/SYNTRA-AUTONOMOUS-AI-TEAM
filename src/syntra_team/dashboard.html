@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f6f8">
+<title>SYNTRA AI Team — Dashboard</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--panel:#fff;--ink:#17202b;--muted:#667384;--line:#e5e9ef;--accent:#246b55;--soft:#e9f4ef;--warn:#fff4dd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px max(18px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:2}
+.brand{font-weight:800;letter-spacing:.04em}.sub{font-size:12px;color:var(--muted)}main{max-width:1100px;margin:22px auto;padding:0 16px 40px}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:0 0 14px}.intro{color:var(--muted);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:25px;margin-top:4px}
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:14px;margin-bottom:14px}
+.agent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.agent{border:1px solid var(--line);border-radius:10px;padding:11px}.agent b{display:block;font-size:13px}.agent small{color:var(--muted)}
+.pill{display:inline-block;border-radius:20px;padding:3px 9px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700}
+.muted{color:var(--muted)}.stack{display:grid;gap:9px}.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item b{display:block;font-size:13px}.item small{color:var(--muted)}
+.notice{background:var(--warn);border-radius:10px;padding:11px;font-size:13px;margin-top:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.refresh{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 12px;font:inherit}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:760px){header{padding:14px 16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:1fr}main{margin-top:18px}}
+@media(max-width:390px){.agent-grid{grid-template-columns:1fr}.metric strong{font-size:22px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">SYNTRA <span style="color:#246b55">AI TEAM</span></div><div class="sub">AUTONOMOUS WORKFLOW · SUPERVISED</div></div><button class="refresh" id="refresh">Làm mới</button></header>
+<main>
+<h1>Agent Dashboard</h1><p class="intro">Bảng điều khiển theo dõi nhóm điều phối và 9 agent chuyên môn.</p>
+<section class="grid" aria-label="Tổng quan">
+<div class="metric"><span>Tổng vai trò</span><strong id="role-count">—</strong></div>
+<div class="metric"><span>Công việc đang theo dõi</span><strong id="task-count">—</strong></div>
+<div class="metric"><span>Ghi chú dùng chung</span><strong id="note-count">—</strong></div>
+<div class="metric"><span>Hoạt động 24 giờ</span><strong id="event-count">—</strong></div>
+</section>
+<div class="layout">
+<section class="panel"><h2>Nhóm SYNTRA</h2><div id="agents" class="agent-grid"><p class="muted">Đang tải danh sách...</p></div></section>
+<section class="panel"><div class="row"><h2>Trạng thái AI</h2><span class="pill" id="ai-mode">Đang tải</span></div><div class="stack" id="ai-details"><div class="muted">Đang kiểm tra cấu hình...</div></div><div class="notice">Mặc định free_rules không gọi dịch vụ AI bên ngoài. Gemini là tùy chọn riêng; dashboard không bật hoặc cấu hình Gemini.</div></section>
+</div>
+<div class="layout">
+<section class="panel"><h2>Task Board</h2><div id="tasks" class="stack"><p class="muted">Đang tải công việc...</p></div></section>
+<section class="panel"><h2>Shared Memory</h2><div id="memory" class="stack"><p class="muted">Đang tải bộ nhớ...</p></div></section>
+</div>
+<section class="panel"><h2>Báo cáo & hoạt động gần đây</h2><div id="activity" class="stack"><p class="muted">Đang tải hoạt động...</p></div><p class="muted" style="font-size:12px;margin-bottom:0">Lịch sử báo cáo chi tiết của từng lần chạy chưa được lưu thành kho báo cáo riêng trong phiên bản này. Phần trên hiển thị hoạt động được ghi trong Shared Memory.</p></section>
+</main>
+<footer>SYNTRA GROUP · v0.8.0 · Chỉ đọc dữ liệu · Mọi thay đổi cần người dùng phê duyệt</footer>
+<script>
+const $=id=>document.getElementById(id);
+function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
+function clear(el){el.replaceChildren()}
+function showError(id,msg){clear($(id));$(id).append(node("p",msg,"muted"))}
+async function get(path){const r=await fetch(path,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(path+" ("+r.status+")");return r.json()}
+async function load(){
+$("refresh").disabled=true;$("refresh").textContent="Chargement…";
+try{
+const [team,ai,tasks,memory,context]=await Promise.all([get("/api/team"),get("/api/ai/status"),get("/api/tasks?limit=30"),get("/api/memory/status"),get("/api/memory/context/ceo")]);
+$("role-count").textContent=team.total_agents??10;
+$("task-count").textContent=tasks.items?.length??0;
+$("note-count").textContent=memory.shared_notes??0;
+$("event-count").textContent=memory.working_events??0;
+clear($("agents"));
+const ceo=node("div",undefined,"agent");ceo.append(node("b","SYNTRA AI CEO"));ceo.append(node("small","Điều phối · không phải agent chuyên môn"));$("agents").append(ceo);
+(team.agents||[]).forEach(a=>{const el=node("div",undefined,"agent");el.append(node("b",a.name));el.append(node("small",a.specialty));$("agents").append(el)});
+$("ai-mode").textContent=ai.mode||"unknown";clear($("ai-details"));
+[["Provider đã cấu hình",ai.provider_configured?"Có":"Không"],["Gọi AI bên ngoài",ai.external_calls_enabled?"Đang bật":"Đang tắt"],["Số lượt tối đa / lần chạy",ai.max_calls_per_run],["Lộ API key",ai.api_key_exposed?"Có":"Không"]].forEach(([k,v])=>{const el=node("div",undefined,"item");el.append(node("small",k),node("b",String(v)));$("ai-details").append(el)});
+clear($("tasks"));if(!tasks.items?.length)$("tasks").append(node("p","Chưa có công việc được lưu. Tạo kế hoạch qua API khi cần.","muted"));else tasks.items.slice(0,12).forEach(t=>{const el=node("div",undefined,"item");el.append(node("b",t.title));el.append(node("small",(t.agent||"agent")+" · "+t.status+" · "+t.priority));$("tasks").append(el)});
+clear($("memory"));$("memory").append(node("div","Phạm vi: dùng chung cho CEO và 9 agent","item"));$("memory").append(node("div","Thời gian lưu hoạt động: "+memory.retention_hours+" giờ","item"));$("memory").append(node("div","Số bản lưu trữ: "+memory.archived_events,"item"));
+clear($("activity"));const events=context.recent_events||[];if(!events.length)$("activity").append(node("p","Chưa có hoạt động gần đây.","muted"));events.slice(0,8).forEach(e=>{const el=node("div",undefined,"item");el.append(node("b",e.category));el.append(node("small",e.summary));$("activity").append(el)});
+}catch(err){["agents","ai-details","tasks","memory","activity"].forEach(id=>showError(id,"Không thể tải dữ liệu. Kiểm tra API rồi thử làm mới."));console.error(err)}
+finally{$("refresh").disabled=false;$("refresh").textContent="Làm mới"}
+}
+$("refresh").addEventListener("click",load);load();
+</script>
+</body></html>
