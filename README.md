@@ -139,7 +139,7 @@ The scanner is not a full security audit and cannot guarantee that a repository 
 - **Controlled shared knowledge:** `POST /api/memory/proposals` submits a knowledge proposal. It remains invisible to agents until a human approves it with `PATCH /api/memory/proposals/{proposal_id}`. Rejected proposals never enter shared memory.
 - **Review queue:** `GET /api/memory/proposals` lists pending or reviewed proposals. The approval decision and reviewer are retained.
 - **Persistence:** task plans, task states, status history, knowledge proposals, and approved notes share the configured SQLite database. Use persistent disk when deploying.
-- **Safety:** creating a plan does not execute tasks, change GitHub repositories, run generated code, create PRs, or deploy anything. The reviewer field is an application-level approval record, not a login or authentication system; deploy behind trusted access controls before exposing write endpoints publicly.
+- **Safety:** creating a plan does not execute tasks, change GitHub repositories, run generated code, create PRs, or deploy anything. API mutations require a valid server-side Bearer token. Reviewer identity is derived from the authenticated token holder rather than accepted from request JSON.
 
 New endpoints:
 - `POST /api/tasks/plans`
@@ -186,7 +186,7 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - The dashboard does not expose task status mutation, knowledge approval, repository write, code execution, or deployment controls.
 - Specialist reports are returned by `POST /api/run` but are not yet stored as a separate report history; the dashboard labels this limitation rather than inventing report records.
 - The default `free_rules` mode remains unchanged. The dashboard does not enable Gemini or configure API keys.
-- Dashboard data endpoints are read-only; application API access control remains the deployment operator's responsibility. Do not expose write-capable API endpoints publicly without authentication.
+- Dashboard data endpoints are read-only. Dashboard API requests require the server-side Bearer token; the token is held only in page memory and is not written to browser storage.
 
 
 ## v0.8.1 API security hardening
@@ -194,7 +194,7 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Sensitive planning, task-board, shared-memory, scan, and proposal APIs require an HTTP Bearer token.
 - Configure `SYNTRA_API_TOKEN` as a server-side environment secret. If it is missing, protected APIs fail closed with HTTP 503; missing or invalid credentials receive HTTP 401.
 - The dashboard asks for the token when opened and sends it in the Authorization header. Do not save the token in source code, browser storage, Git, screenshots, or chat.
-- `GET /health`, `GET /api/team`, and `GET /api/ai/status` remain public and contain operational metadata only.
-- The reviewer fields `approved_by` and `reviewed_by` remain audit labels, not independent proof of a person's identity. Token holders are trusted operators; do not share the token.
+- `GET /health` remains public and reports only basic service health. `GET /api/team`, `GET /api/ai/status`, and all task/memory/scan/proposal APIs require the server-side Bearer token.
+- Task status and knowledge-review audit identities are derived server-side as `api_token_holder`; caller-supplied `approved_by` or `reviewed_by` values are ignored. A valid token authorizes operator actions but does not provide individual user accounts or non-repudiation.
 - Use HTTPS in any hosted deployment. Token authentication is a basic shared-secret gate, not user accounts, role-based access control, or protection against a compromised device.
 - For a minor's project, an adult should configure and manage the server secret and review hosting/provider terms before public deployment.
