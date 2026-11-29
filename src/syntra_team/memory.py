@@ -183,3 +183,18 @@ class SharedMemory:
             "summary_lines": "2-5",
             "roles_share_one_memory": True,
         }
+
+
+    def prompt_context(self, max_chars: int = 700) -> str:
+        """Build one compact read-only context shared with every specialist."""
+        context = self.context_for("ceo")
+        parts = []
+        for note in context["shared_notes"][-5:]:
+            parts.append(f"Shared note: {note['note']}")
+        for event in context["recent_events"][:5]:
+            compact = " | ".join(event["summary"].splitlines())
+            parts.append(f"Recent {event['category']}: {compact}")
+        result = "\n".join(parts)
+        if len(result) > max_chars:
+            result = result[:max_chars].rsplit(" ", 1)[0]
+        return result
