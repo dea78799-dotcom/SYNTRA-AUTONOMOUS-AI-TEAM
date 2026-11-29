@@ -169,8 +169,8 @@ class SharedMemory:
             ).fetchall()
         return [dict(row) for row in rows]
 
-    def status(self) -> dict:
-        self.archive_expired()
+    def status(self, now: datetime | None = None) -> dict:
+        self.archive_expired(now)
         with self._connect() as db:
             working = db.execute("SELECT COUNT(*) FROM working_events").fetchone()[0]
             archived = db.execute("SELECT COUNT(*) FROM archived_events").fetchone()[0]
