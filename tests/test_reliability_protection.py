@@ -32,6 +32,8 @@ def test_api_rejects_oversized_declared_body():
             content=b"x" * (1_048_577),
         )
     assert response.status_code == 413
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
 
 
 def test_api_rate_limit_returns_429_and_retry_after():
