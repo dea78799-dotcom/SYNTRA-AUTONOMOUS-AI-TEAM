@@ -19,7 +19,6 @@ class RateLimitTracker:
         bucket = self._buckets.get(key)
         if bucket is None or current - bucket[0] >= self.window_seconds:
             if bucket is None and len(self._buckets) >= self.max_keys:
-                cutoff = current - self.window_seconds
                 self._buckets = {
                     item: value for item, value in self._buckets.items()
                     if current - value[0] < self.window_seconds
