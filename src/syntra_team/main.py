@@ -14,6 +14,7 @@ from .memory import SharedMemory
 from .task_store import TaskStore, STATUSES
 from .provider import AIProviderError
 from .config import settings
+from .dashboard import router as dashboard_router
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -44,6 +45,8 @@ app = FastAPI(
     description="A zero-cost, supervised multi-agent workflow prototype with shared memory.",
     lifespan=lifespan,
 )
+
+app.include_router(dashboard_router)
 
 
 class SharedNoteRequest(BaseModel):
