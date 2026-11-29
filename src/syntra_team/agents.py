@@ -131,7 +131,8 @@ class TeamService:
         )
 
     async def run_team(self, tasks: list[PlannedTask]) -> list[AgentReport]:
-        if len(tasks) > settings.max_agent_calls_per_run:
+        call_limit = max(1, min(settings.max_agent_calls_per_run, 9))
+        if self._mode == "gemini" and len(tasks) > call_limit:
             raise AIProviderError("This run exceeds the configured specialist-call limit.")
         # Deliberately sequential: no hidden parallel spend and no automatic retries.
         reports = []
