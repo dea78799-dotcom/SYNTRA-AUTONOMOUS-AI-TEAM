@@ -92,6 +92,7 @@ def test_dashboard_api_contracts(tmp_path, monkeypatch):
     assert {"shared_notes", "working_events", "archived_events",
             "retention_hours"} <= memory_status.keys()
     assert context["agent"] == "ceo"
-    assert context["recent_events"][0]["category"] == "test"
-    assert context["recent_events"][0]["summary"].startswith("Dashboard API test.")
+    test_events = [event for event in context["recent_events"] if event["category"] == "test"]
+    assert len(test_events) == 1
+    assert test_events[0]["summary"].startswith("Dashboard API test.")
 
