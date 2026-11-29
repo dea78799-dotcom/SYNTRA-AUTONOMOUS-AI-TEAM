@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.4.0 (zero-cost prototype mode)  
+**Version:** 0.5.0 (zero-cost prototype mode)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -12,6 +12,48 @@ The default \`free_rules\` mode does not call ChatGPT, OpenAI, Gemini, or any pa
 
 No bank account, payment card, VPS, or API key is required.
 
+## v0.5.0 shared memory
+
+All ten roles (CEO + nine specialists) use one SQLite-backed memory store. There are not ten separate memory databases.
+
+- **Shared notes:** durable project facts that every role can read.
+- **24-hour working memory:** activity summaries stay in the active window for 24 hours.
+- **Long-term archive:** expired activity summaries move into a separate archive table; their original concise summary and timestamp are retained.
+- **Summary size:** each activity is stored as 2–5 non-empty lines, with a 2,000-character maximum.
+- **Automatic archiving:** a background maintenance task checks every 60 seconds; memory reads also archive expired items. An event may therefore move up to about one minute after its exact expiry.
+- **Automatic activity capture:** successful planning, team-run, orchestration, public repository scan, and patch-proposal requests are recorded.
+- **Storage:** SQLite file at \`data/syntra_memory.sqlite3\` by default. Set \`SYNTRA_MEMORY_DB\` to choose another path.
+- **Privacy:** do not store passwords, API keys, authentication tokens, payment details, or sensitive personal information in shared notes or activity summaries.
+
+The memory is local to the running application. A deployment platform must provide persistent disk/storage to preserve it across redeployments or instance replacement. GitHub Actions does not upload this database. This feature does not automatically import the user's entire ChatGPT conversation history; it records application activities and notes submitted to this service.
+
+### Memory API
+
+- \`GET /api/memory/context/{agent}\` — shared notes and recent 24-hour activity for \`ceo\` or a specialist role.
+- \`GET /api/memory/status\` — counts and retention configuration.
+- \`GET /api/memory/archive?limit=100\` — archived activity summaries.
+- \`POST /api/memory/shared\` — add a durable shared project note.
+- \`POST /api/memory/events\` — add an activity summary; exactly 2–5 non-empty lines are required.
+
+Example shared note:
+
+\`\`\`json
+{
+  "note": "Project uses Python and FastAPI.\\nKeep the prototype free and review-only.",
+  "created_by": "human"
+}
+\`\`\`
+
+Example activity event:
+
+\`\`\`json
+{
+  "category": "development",
+  "summary": "Added shared memory storage.\\nVerified 24-hour archive behavior.",
+  "created_by": "developer"
+}
+\`\`\`
+
 ## v0.4.0 task orchestration
 
 - \`POST /api/orchestrate\` accepts a goal and optional repository label.
@@ -19,16 +61,7 @@ No bank account, payment card, VPS, or API key is required.
 - Dependency Manager orders tasks and validates that each dependency appears earlier in the plan.
 - Each task starts as \`pending\` and is marked \`requires_human_approval: true\`.
 - The response includes a safety summary and risk notes.
-- The endpoint does not read GitHub, execute tasks, write files, or persist progress. Task status is a plan snapshot, not a live tracker.
-
-Example request:
-
-\`\`\`json
-{
-  "goal": "Build a responsive website with FastAPI and Supabase",
-  "repository": "owner/project"
-}
-\`\`\`
+- The endpoint does not read GitHub, execute tasks, write files, or persist task progress. Task status is a plan snapshot, not a live tracker.
 
 ## v0.3.0 patch proposal workflow
 
@@ -52,6 +85,11 @@ Example request:
 - \`POST /api/plan\` — create the original nine-role template plan.
 - \`POST /api/run\` — generate role-specific checklists.
 - \`POST /api/orchestrate\` — create a routed, dependency-ordered plan only.
+- \`GET /api/memory/context/{agent}\` — read the shared memory.
+- \`GET /api/memory/status\` — memory counts.
+- \`GET /api/memory/archive\` — archived activity.
+- \`POST /api/memory/shared\` — add a durable shared note.
+- \`POST /api/memory/events\` — add a concise 24-hour activity.
 - \`GET /api/scan/{owner}/{repository}\` — read-only public repository scan.
 - \`POST /api/proposals/{owner}/{repository}\` — review-only patch previews.
 
@@ -90,5 +128,5 @@ The scanner is not a full security audit and cannot guarantee that a repository 
 - v0.1.0 — free role-based workflow prototype.
 - v0.2.0 — read-only public GitHub scanner.
 - v0.3.0 — allowlisted patch previews.
-- v0.4.0 — deterministic task routing, dependency ordering, and plan validation.
-- Future — evaluate optional model integration only if genuinely free, permitted, and age-appropriate.
+- v0.4.0 — deterministic task routing and dependency ordering.
+- v0.5.0 — shared SQLite memory and 24-hour activity archive.
