@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.1 (free rules default; optional Gemini adapter)  
+**Version:** 0.8.2 (security audit; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -198,3 +198,14 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Task status and knowledge-review audit identities are derived server-side as `api_token_holder`; caller-supplied `approved_by` or `reviewed_by` values are ignored. A valid token authorizes operator actions but does not provide individual user accounts or non-repudiation.
 - Use HTTPS in any hosted deployment. Token authentication is a basic shared-secret gate, not user accounts, role-based access control, or protection against a compromised device.
 - For a minor's project, an adult should configure and manage the server secret and review hosting/provider terms before public deployment.
+
+
+## v0.8.2 security and reliability audit
+
+- Added baseline response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and a restrictive `Permissions-Policy`.
+- API and dashboard responses use `Cache-Control: no-store` to reduce unintended browser/proxy caching of sensitive responses and dashboard sessions.
+- Automated tests inspect every registered `/api/*` route and require the bearer-token dependency, reject invalid bearer tokens, and verify security headers.
+- `/health` remains intentionally public and returns only basic status, version, and mode. `/dashboard` serves static UI only; data requests still require authentication.
+- Content Security Policy is not enabled yet because the current dashboard uses inline JavaScript and CSS. Add a nonce/hash-based policy as part of a dashboard asset refactor rather than breaking the UI with an unsafe policy.
+- Rate limiting, per-user accounts/roles, request-body size limits, deployment-level HTTPS/HSTS, and automated dependency vulnerability scanning are not implemented by this audit. Do not expose a public production deployment until these operational controls are addressed.
+- No production deployment or live provider calls were performed.
