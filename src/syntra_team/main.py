@@ -71,7 +71,7 @@ async def team():
 
 @app.post("/api/plan", response_model=RunResponse)
 async def plan_only(request: TaskRequest):
-    plan = await service.make_plan(request.goal, request.repository)
+    plan = await service.make_plan(request.goal, request.repository, memory_store.prompt_context())
     memory_store.record_activity(
         "planning", "Created a nine-role task plan.", f"Goal: {request.goal[:250]}"
     )
@@ -101,7 +101,7 @@ async def run_team(request: TaskRequest):
 async def orchestrate_tasks(request: TaskRequest):
     """Create a deterministic task plan; does not execute tasks or access GitHub."""
     try:
-        plan = create_orchestration_plan(request.goal, request.repository)
+        plan = create_orchestration_plan(request.goal, request.repository, memory_store.prompt_context())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not validate_task_graph(plan):
