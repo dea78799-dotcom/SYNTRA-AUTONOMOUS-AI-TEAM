@@ -46,3 +46,13 @@ def test_ai_status_keeps_external_calls_disabled_by_default():
     assert body["external_calls_enabled"] is False
     assert body["provider_configured"] is False
     assert body["api_key_exposed"] is False
+
+
+
+def test_dashboard_page_is_served():
+    response = client.get("/dashboard")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "SYNTRA AI TEAM" in response.text
+    assert "Task Board" in response.text
+    assert "Shared Memory" in response.text
