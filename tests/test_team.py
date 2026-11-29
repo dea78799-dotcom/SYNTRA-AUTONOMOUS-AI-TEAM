@@ -35,3 +35,14 @@ def test_run_returns_nine_role_reports_without_external_ai():
     assert body["status"] == "completed"
     assert len(body["reports"]) == 9
     assert all(report["requires_human_approval"] for report in body["reports"])
+
+
+
+def test_ai_status_keeps_external_calls_disabled_by_default():
+    response = client.get("/api/ai/status")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["mode"] == "free_rules"
+    assert body["external_calls_enabled"] is False
+    assert body["provider_configured"] is False
+    assert body["api_key_exposed"] is False
