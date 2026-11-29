@@ -192,7 +192,7 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 ## v0.8.1 API security hardening
 
 - Sensitive planning, task-board, shared-memory, scan, and proposal APIs require an HTTP Bearer token.
-- Configure `SYNTRA_API_TOKEN` as a server-side environment secret. If it is missing, protected APIs fail closed with HTTP 503; missing or invalid credentials receive HTTP 401.
+- Configure `SYNTRA_API_TOKEN` as a strong random server-side secret (at least 32 characters). Keep it only in the server environment; never commit it. If it is missing, protected APIs fail closed with HTTP 503; missing or invalid credentials receive HTTP 401.
 - The dashboard asks for the token when opened and sends it in the Authorization header. Do not save the token in source code, browser storage, Git, screenshots, or chat.
 - `GET /health` remains public and reports only basic service health. `GET /api/team`, `GET /api/ai/status`, and all task/memory/scan/proposal APIs require the server-side Bearer token.
 - Task status and knowledge-review audit identities are derived server-side as `api_token_holder`; caller-supplied `approved_by` or `reviewed_by` values are ignored. A valid token authorizes operator actions but does not provide individual user accounts or non-repudiation.
