@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from . import __version__
@@ -15,6 +15,7 @@ from .task_store import TaskStore, STATUSES
 from .provider import AIProviderError
 from .config import settings
 from .dashboard import router as dashboard_router
+from .security import require_api_token
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -89,7 +90,7 @@ async def team():
     }
 
 
-@app.post("/api/plan", response_model=RunResponse)
+@app.post("/api/plan", response_model=RunResponse, dependencies=[Depends(require_api_token)])
 async def plan_only(request: TaskRequest):
     plan = await service.make_plan(request.goal, request.repository, memory_store.prompt_context())
     memory_store.record_activity(
@@ -101,7 +102,7 @@ async def plan_only(request: TaskRequest):
     )
 
 
-@app.post("/api/run", response_model=RunResponse)
+@app.post("/api/run", response_model=RunResponse, dependencies=[Depends(require_api_token)])
 async def run_team(request: TaskRequest):
     plan = await service.make_plan(request.goal, request.repository, memory_store.prompt_context())
     try:
@@ -135,7 +136,7 @@ async def ai_status():
     }
 
 
-@app.post("/api/orchestrate")
+@app.post("/api/orchestrate", dependencies=[Depends(require_api_token)])
 async def orchestrate_tasks(request: TaskRequest):
     """Create a deterministic task plan; does not execute tasks or access GitHub."""
     try:
@@ -161,7 +162,7 @@ async def orchestrate_tasks(request: TaskRequest):
     }
 
 
-@app.post("/api/tasks/plans")
+@app.post("/api/tasks/plans", dependencies=[Depends(require_api_token)])
 async def create_persistent_task_plan(request: TaskRequest):
     try:
         plan = create_orchestration_plan(request.goal, request.repository, memory_store.prompt_context())
@@ -175,19 +176,19 @@ async def create_persistent_task_plan(request: TaskRequest):
     return {"status": "saved_not_executed", "plan": saved,
             "safety": {"tasks_executed": False, "github_write": False, "requires_human_approval": True}}
 
-@app.get("/api/tasks/plans/{plan_id}")
+@app.get("/api/tasks/plans/{plan_id}", dependencies=[Depends(require_api_token)])
 async def get_persistent_task_plan(plan_id: str):
     plan = task_store.get_plan(plan_id)
     if plan is None: raise HTTPException(status_code=404, detail="Task plan not found.")
     return plan
 
-@app.get("/api/tasks")
+@app.get("/api/tasks", dependencies=[Depends(require_api_token)])
 async def list_persistent_tasks(status: str | None = None, plan_id: str | None = None, limit: int = 100):
     if status is not None and status not in STATUSES: raise HTTPException(status_code=400, detail="Unknown task status.")
     if limit < 1 or limit > 500: raise HTTPException(status_code=400, detail="Limit must be between 1 and 500.")
     return {"items": task_store.list_tasks(status=status, plan_id=plan_id, limit=limit)}
 
-@app.patch("/api/tasks/{task_id}")
+@app.patch("/api/tasks/{task_id}", dependencies=[Depends(require_api_token)])
 async def update_persistent_task_status(task_id: str, request: TaskStatusRequest):
     try: item = task_store.update_status(task_id, request.status, request.approved_by)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -196,26 +197,26 @@ async def update_persistent_task_status(task_id: str, request: TaskStatusRequest
                                  f"Task: {item['title'][:180]}. Human reviewer: {request.approved_by[:80]}.")
     return {"status": "updated", "task": item, "human_approved": True}
 
-@app.post("/api/memory/proposals")
+@app.post("/api/memory/proposals", dependencies=[Depends(require_api_token)])
 async def propose_shared_knowledge(request: KnowledgeProposalRequest):
     try: item = task_store.propose_knowledge(request.note, request.proposed_by)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "pending_human_review", "proposal": item, "visible_to_agents": False}
 
-@app.get("/api/memory/proposals")
+@app.get("/api/memory/proposals", dependencies=[Depends(require_api_token)])
 async def list_shared_knowledge_proposals(status: str | None = None, limit: int = 100):
     try: items = task_store.list_knowledge(status=status, limit=limit)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items}
 
-@app.patch("/api/memory/proposals/{proposal_id}")
+@app.patch("/api/memory/proposals/{proposal_id}", dependencies=[Depends(require_api_token)])
 async def review_shared_knowledge(proposal_id: str, request: KnowledgeReviewRequest):
     try: item = task_store.review_knowledge(proposal_id, request.decision, request.reviewed_by, request.decision_note)
     except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
     if item is None: raise HTTPException(status_code=404, detail="Knowledge proposal not found.")
     return {"status": item['status'], "proposal": item, "visible_to_agents": item['status'] == 'approved'}
 
-@app.get("/api/memory/context/{agent}")
+@app.get("/api/memory/context/{agent}", dependencies=[Depends(require_api_token)])
 async def get_shared_memory_context(agent: str):
     """Every role reads the same shared notes and recent activity."""
     valid_agents = {item.key for item in AGENTS} | {"ceo"}
@@ -224,17 +225,17 @@ async def get_shared_memory_context(agent: str):
     return memory_store.context_for(agent)
 
 
-@app.get("/api/memory/status")
+@app.get("/api/memory/status", dependencies=[Depends(require_api_token)])
 async def get_memory_status():
     return memory_store.status()
 
 
-@app.get("/api/memory/archive")
+@app.get("/api/memory/archive", dependencies=[Depends(require_api_token)])
 async def get_memory_archive(limit: int = 100):
     return {"items": memory_store.list_archive(limit), "limit": min(max(limit, 1), 500)}
 
 
-@app.post("/api/memory/shared")
+@app.post("/api/memory/shared", dependencies=[Depends(require_api_token)])
 async def add_shared_memory_note(request: SharedNoteRequest):
     try:
         item = memory_store.add_shared_note(request.note, request.created_by)
@@ -247,7 +248,7 @@ async def add_shared_memory_note(request: SharedNoteRequest):
     return {"status": "saved", "item": item, "visible_to_all_roles": True}
 
 
-@app.post("/api/memory/events")
+@app.post("/api/memory/events", dependencies=[Depends(require_api_token)])
 async def add_memory_event(request: MemoryEventRequest):
     try:
         item = memory_store.add_event(
@@ -258,7 +259,7 @@ async def add_memory_event(request: MemoryEventRequest):
     return {"status": "saved_to_24h_working_memory", "item": item}
 
 
-@app.get("/api/scan/{owner}/{repository}")
+@app.get("/api/scan/{owner}/{repository}", dependencies=[Depends(require_api_token)])
 async def scan_repository(owner: str, repository: str):
     """Read-only scan of a public GitHub repository."""
     try:
@@ -272,7 +273,7 @@ async def scan_repository(owner: str, repository: str):
     return report.to_dict()
 
 
-@app.post("/api/proposals/{owner}/{repository}")
+@app.post("/api/proposals/{owner}/{repository}", dependencies=[Depends(require_api_token)])
 async def propose_repository_patches(owner: str, repository: str):
     """Generate review-only patch previews; never applies changes."""
     try:
