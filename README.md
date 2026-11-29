@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.6.0 (zero-cost prototype mode)  
+**Version:** 0.7.0 (free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -152,3 +152,28 @@ New endpoints:
 
 Roadmap update:
 - v0.6.0 — persistent task board, dependency-aware status transitions, and human-reviewed shared knowledge.
+
+
+## v0.7.0 optional Gemini provider adapter
+
+- **Default remains free:** `SYNTRA_AI_MODE=free_rules` makes no external AI calls and needs no API key.
+- **Optional Gemini adapter:** uses Google's documented OpenAI-compatible chat completions endpoint. The provider URL is fixed in code; callers cannot submit a custom URL.
+- **Nine specialist calls:** one sequential request per specialist, maximum nine calls per team run. There are no automatic retries, tools, function calls, repository writes, code execution, or deployment actions.
+- **Output cap:** default maximum 512 output tokens per specialist. Timeout is 20 seconds by default and is bounded to 1–60 seconds.
+- **Secret handling:** configure `SYNTRA_GEMINI_API_KEY` only as a server-side environment secret. The API never returns the key or provider response body in error messages. Never commit keys or paste them into chat.
+- **Explicit opt-in:** set `SYNTRA_AI_MODE=gemini` only after an authorized adult has reviewed the provider's age requirements, terms, privacy, quotas, and any possible charges. This repository does not enable or test a live paid account.
+- **No live key used for CI:** provider tests use mocked HTTP responses only.
+
+Environment variables:
+- `SYNTRA_AI_MODE=free_rules` (default) or `gemini`.
+- `SYNTRA_GEMINI_API_KEY` (optional secret; never store in Git).
+- `SYNTRA_GEMINI_MODEL=gemini-3.8-flash` (model availability can change).
+- `SYNTRA_GEMINI_TIMEOUT_SECONDS=20`.
+- `SYNTRA_GEMINI_MAX_OUTPUT_TOKENS=512`.
+
+New endpoint:
+- `GET /api/ai/status` — reports provider mode and whether it is configured, without exposing secrets.
+
+Google's official compatibility documentation: https://ai.google.dev/gemini-api/docs/openai
+
+**Important:** A configured API key can consume provider quota and may incur charges depending on account and current terms. The code does not claim that all Gemini usage is free. For this project, keep `free_rules` enabled unless a parent/guardian approves any provider account and cost implications.
