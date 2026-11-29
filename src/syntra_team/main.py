@@ -11,7 +11,8 @@ from .scanner import scan_public_repository
 from .proposal_engine import proposals_to_dict
 from .orchestrator import create_orchestration_plan, validate_task_graph
 from .memory import SharedMemory
-from .task_store import TaskStore, STATUSES\nfrom .provider import AIProviderError
+from .task_store import TaskStore, STATUSES
+from .provider import AIProviderError
 
 service = TeamService()
 memory_store = SharedMemory()
