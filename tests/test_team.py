@@ -96,3 +96,21 @@ def test_dashboard_api_contracts(tmp_path, monkeypatch):
     assert len(test_events) == 1
     assert test_events[0]["summary"].startswith("Dashboard API test.")
 
+
+
+def test_protected_api_rejects_missing_or_invalid_token():
+    from fastapi.testclient import TestClient
+
+    with TestClient(app) as unauthenticated:
+        assert unauthenticated.get("/api/tasks").status_code == 401
+        assert unauthenticated.get("/api/memory/context/ceo").status_code == 401
+    with TestClient(app, headers={"Authorization": "Bearer wrong-token"}) as invalid:
+        assert invalid.post("/api/tasks/plans", json={"goal": "Test auth"}).status_code == 401
+
+
+def test_protected_api_fails_closed_without_server_token(monkeypatch):
+    from syntra_team import main
+
+    monkeypatch.setattr(main.settings, "api_token", "")
+    response = client.get("/api/tasks")
+    assert response.status_code == 503
