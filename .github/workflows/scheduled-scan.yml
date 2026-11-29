@@ -1,0 +1,25 @@
+name: scheduled-public-repository-scan
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out scanner
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run read-only scan
+        env:
+          PYTHONPATH: src
+        run: python -m syntra_team.cli dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM --format markdown
