@@ -53,7 +53,8 @@ const $=id=>document.getElementById(id);
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
 function clear(el){el.replaceChildren()}
 function showError(id,msg){clear($(id));$(id).append(node("p",msg,"muted"))}
-async function get(path){const r=await fetch(path,{headers:{Accept:"application/json"}});if(!r.ok)throw new Error(path+" ("+r.status+")");return r.json()}
+const API_TOKEN=window.prompt("Nhập API token do quản trị viên cung cấp:")||"";
+async function get(path){const r=await fetch(path,{headers:{Accept:"application/json",Authorization:"Bearer "+API_TOKEN}});if(!r.ok)throw new Error(path+" ("+r.status+")");return r.json()}
 async function load(){
 $("refresh").disabled=true;$("refresh").textContent="Chargement…";
 try{
