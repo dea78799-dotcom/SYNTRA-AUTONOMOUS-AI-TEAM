@@ -89,7 +89,7 @@ def test_shared_memory_is_injected_into_all_nine_specialist_tasks(tmp_path, monk
     store.add_shared_note("Use SQLite for durable project memory.", now=BASE)
     monkeypatch.setattr(main, "memory_store", store)
 
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers={"Authorization": "Bearer test-token"}) as client:
         response = client.post("/api/plan", json={"goal": "Review this project carefully"})
 
     assert response.status_code == 200
