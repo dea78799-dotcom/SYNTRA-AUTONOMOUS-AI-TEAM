@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from . import __version__
 from .agents import AGENTS, TeamService
-from .schemas import TaskRequest, RunResponse
+from .schemas import TaskRequest, RunResponse\nfrom .scanner import scan_public_repository
 
 app = FastAPI(
     title="SYNTRA Autonomous AI Team",
@@ -45,3 +45,14 @@ async def run_team(request: TaskRequest):
         plan=plan, reports=reports, status="completed",
         note="Free rules mode produced role-based checklists only. No LLM calls, repository edits, PRs, deployments, or payments occurred.",
     )
+
+
+@app.get("/api/scan/{owner}/{repository}")
+async def scan_repository(owner: str, repository: str):
+    """Read-only scan of a public GitHub repository."""
+    try:
+        report = scan_public_repository(f"{owner}/{repository}")
+    except ValueError as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return report.to_dict()
