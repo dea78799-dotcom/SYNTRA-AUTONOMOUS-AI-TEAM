@@ -11,7 +11,7 @@ from .scanner import scan_public_repository
 from .proposal_engine import proposals_to_dict
 from .orchestrator import create_orchestration_plan, validate_task_graph
 from .memory import SharedMemory
-from .task_store import TaskStore, STATUSES
+from .task_store import TaskStore, STATUSES\nfrom .provider import AIProviderError
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -99,17 +99,35 @@ async def plan_only(request: TaskRequest):
 @app.post("/api/run", response_model=RunResponse)
 async def run_team(request: TaskRequest):
     plan = await service.make_plan(request.goal, request.repository, memory_store.prompt_context())
-    reports = []
-    for task in plan.tasks:
-        reports.append(await service.run_agent(task))
+    try:
+        reports = await service.run_team(plan.tasks)
+    except AIProviderError as exc:
+        status_code = 503 if service.mode == "gemini_unconfigured" else 502
+        raise HTTPException(status_code=status_code, detail=str(exc)) from exc
     memory_store.record_activity(
-        "team_run", "Generated nine specialist checklists.",
-        f"Goal: {request.goal[:250]}. No code was executed or repository changed."
+        "team_run", "Generated nine specialist reports.",
+        f"Goal: {request.goal[:250]}. Mode: {service.mode}. No repository changes or code execution occurred."
     )
-    return RunResponse(
-        plan=plan, reports=reports, status="completed",
-        note="Free rules mode produced role-based checklists only. No LLM calls, repository edits, PRs, deployments, or payments occurred.",
+    note = (
+        "Gemini generated nine specialist reports. No tools, repository edits, code execution, PRs, or deployments were performed."
+        if service.mode == "gemini"
+        else "Free rules mode generated role-based checklists only. No external AI calls, repository edits, PRs, deployments, or payments occurred."
     )
+    return RunResponse(plan=plan, reports=reports, status="completed", note=note)
+
+
+@app.get("/api/ai/status")
+async def ai_status():
+    return {
+        "mode": service.mode,
+        "provider_configured": service.provider_configured,
+        "external_calls_enabled": service.mode == "gemini" and service.provider_configured,
+        "max_calls_per_run": 9,
+        "max_output_tokens": 512,
+        "automatic_retries": False,
+        "free_rules_available": True,
+        "api_key_exposed": False,
+    }
 
 
 @app.post("/api/orchestrate")
