@@ -4,6 +4,7 @@ from .agents import AGENTS, TeamService
 from .schemas import TaskRequest, RunResponse
 from .scanner import scan_public_repository
 from .proposal_engine import proposals_to_dict
+from .orchestrator import create_orchestration_plan, validate_task_graph
 
 app = FastAPI(
     title="SYNTRA Autonomous AI Team",
@@ -47,6 +48,30 @@ async def run_team(request: TaskRequest):
         plan=plan, reports=reports, status="completed",
         note="Free rules mode produced role-based checklists only. No LLM calls, repository edits, PRs, deployments, or payments occurred.",
     )
+
+
+@app.post("/api/orchestrate")
+async def orchestrate_tasks(request: TaskRequest):
+    """Create a deterministic task plan; does not execute tasks or access GitHub."""
+    try:
+        plan = create_orchestration_plan(request.goal, request.repository)
+    except ValueError as exc:
+        from fastapi import HTTPException
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not validate_task_graph(plan):
+        from fastapi import HTTPException
+        raise HTTPException(status_code=500, detail="Generated task graph failed validation.")
+    return {
+        "status": "planned_not_executed",
+        "plan": plan.to_dict(),
+        "safety": {
+            "tasks_executed": False,
+            "github_read": False,
+            "github_write": False,
+            "code_executed": False,
+            "requires_human_approval": True,
+        },
+    }
 
 
 @app.get("/api/scan/{owner}/{repository}")
