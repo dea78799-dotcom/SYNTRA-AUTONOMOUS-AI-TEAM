@@ -28,7 +28,6 @@ class OrchestrationPlan:
         return data
 
 
-# Rules are intentionally explicit and deterministic; they do not call an LLM.
 ROLE_RULES = {
     "frontend": ("frontend", "giao diện", "website", "web", "android", "mobile", "responsive", "design"),
     "backend": ("backend", "api", "fastapi", "server", "endpoint", "máy chủ"),
@@ -49,7 +48,6 @@ def _matching_roles(goal: str) -> set[str]:
 
 
 def _ordered_roles(selected: set[str]) -> list[str]:
-    # Stable stage order; every dependency points to an earlier task.
     stages = [
         ["research"],
         ["developer"],
@@ -61,13 +59,21 @@ def _ordered_roles(selected: set[str]) -> list[str]:
     return [role for stage in stages for role in stage if role in selected]
 
 
-def create_orchestration_plan(goal: str, repository: str | None = None) -> OrchestrationPlan:
+def create_orchestration_plan(
+    goal: str, repository: str | None = None,
+    shared_memory_context: str = ""
+) -> OrchestrationPlan:
     cleaned_goal = " ".join(goal.split())
     if len(cleaned_goal) < 5:
         raise ValueError("Goal must contain at least 5 non-whitespace characters.")
     if len(cleaned_goal) > 4000:
         raise ValueError("Goal must not exceed 4000 characters.")
 
+    memory_section = (
+        f"\nShared team memory (read-only):\n{shared_memory_context[:700]}"
+        if shared_memory_context else
+        "\nShared team memory: no saved context yet."
+    )
     roles = _ordered_roles(_matching_roles(cleaned_goal))
     tasks = []
     previous_id = None
@@ -83,6 +89,7 @@ def create_orchestration_plan(goal: str, repository: str | None = None) -> Orche
                 f"Repository: {repository or 'not specified'}\n"
                 f"Role: {AGENT_NAMES[role]}. Produce findings, a small proposal, "
                 "and verification checks. Do not modify repositories or execute code."
+                f"{memory_section}"
             ),
             priority="high" if role in {"security", "qa_reviewer"} else "medium",
             depends_on=dependencies,
@@ -99,6 +106,7 @@ def create_orchestration_plan(goal: str, repository: str | None = None) -> Orche
         risks=(
             "Routing is deterministic keyword matching, not independent AI reasoning.",
             "Task states are an initial in-memory plan only; no persistent progress database is configured.",
+            "Shared memory is attached as read-only context; tasks do not edit it automatically.",
             "No repository files are read or changed by this endpoint.",
             "Human approval is required before edits, pull requests, merges, deployments, or external actions.",
         ),
