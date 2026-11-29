@@ -57,3 +57,40 @@ def test_dashboard_page_is_served():
     assert "AI TEAM" in response.text
     assert "Task Board" in response.text
     assert "Shared Memory" in response.text
+
+def test_dashboard_api_contracts(tmp_path, monkeypatch):
+    from syntra_team import main
+    from syntra_team.memory import SharedMemory
+    from syntra_team.task_store import TaskStore
+
+    db_path = tmp_path / "dashboard.sqlite3"
+    memory = SharedMemory(db_path)
+    monkeypatch.setattr(main, "memory_store", memory)
+    monkeypatch.setattr(main, "task_store", TaskStore(db_path))
+    memory.record_activity("test", "Dashboard API test.", "Contract data is available.")
+
+    with TestClient(main.app) as dashboard_client:
+        team = dashboard_client.get("/api/team").json()
+        ai = dashboard_client.get("/api/ai/status").json()
+        saved = dashboard_client.post(
+            "/api/tasks/plans", json={"goal": "Verify dashboard task data"}
+        )
+        assert saved.status_code == 200
+        tasks = dashboard_client.get("/api/tasks?limit=30").json()
+        memory_status = dashboard_client.get("/api/memory/status").json()
+        context = dashboard_client.get("/api/memory/context/ceo").json()
+
+    assert team["total_agents"] == 10
+    assert len(team["agents"]) == 9
+    assert all({"name", "specialty"} <= agent.keys() for agent in team["agents"])
+    assert {"mode", "provider_configured", "external_calls_enabled",
+            "max_calls_per_run", "api_key_exposed"} <= ai.keys()
+    assert len(tasks["items"]) == 9
+    assert all({"title", "agent", "status", "priority"} <= task.keys()
+               for task in tasks["items"])
+    assert {"shared_notes", "working_events", "archived_events",
+            "retention_hours"} <= memory_status.keys()
+    assert context["agent"] == "ceo"
+    assert context["recent_events"][0]["category"] == "test"
+    assert context["recent_events"][0]["summary"].startswith("Dashboard API test.")
+
