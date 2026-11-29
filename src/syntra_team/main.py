@@ -51,8 +51,8 @@ app = FastAPI(
     description="A zero-cost, supervised multi-agent workflow prototype with shared memory.",
     lifespan=lifespan,
 )
-app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(AbuseProtectionMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.exception_handler(sqlite3.Error)
