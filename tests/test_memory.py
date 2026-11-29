@@ -77,5 +77,5 @@ def test_working_memory_and_archive_survive_new_store_instance(tmp_path):
     first.add_event("activity", "One action.\nOne result.", now=BASE)
 
     second = SharedMemory(path)
-    assert second.status()["shared_notes"] == 1
+    assert second.status(now=BASE)["shared_notes"] == 1
     assert len(second.context_for("business", now=BASE)["recent_events"]) == 1
