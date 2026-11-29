@@ -6,7 +6,7 @@ from fastapi import HTTPException, Request, status
 from .config import settings
 
 
-async def require_api_token(request: Request) -> None:
+async def require_api_token(request: Request) -> str:
     """Fail closed when no server token is configured."""
     expected = settings.api_token.strip()
     if not expected:
@@ -22,3 +22,4 @@ async def require_api_token(request: Request) -> None:
             detail="Valid bearer token required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return "api_token_holder"
