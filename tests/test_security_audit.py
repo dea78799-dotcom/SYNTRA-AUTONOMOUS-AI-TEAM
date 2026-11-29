@@ -37,3 +37,12 @@ def test_security_headers_are_present_on_health_dashboard_and_api():
         assert "camera=()" in response.headers["permissions-policy"]
     assert responses[1].headers["cache-control"] == "no-store"
     assert responses[2].headers["cache-control"] == "no-store"
+
+
+def test_missing_server_token_fails_closed(monkeypatch):
+    from syntra_team.config import settings
+
+    monkeypatch.setattr(settings, "api_token", "")
+    with TestClient(app) as client:
+        response = client.get("/api/team")
+    assert response.status_code == 503
