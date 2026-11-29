@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from . import __version__
 from .agents import AGENTS, TeamService
-from .schemas import TaskRequest, RunResponse\nfrom .scanner import scan_public_repository
+from .schemas import TaskRequest, RunResponse
+from .scanner import scan_public_repository
 
 app = FastAPI(
     title="SYNTRA Autonomous AI Team",
