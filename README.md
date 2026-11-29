@@ -135,9 +135,9 @@ The scanner is not a full security audit and cannot guarantee that a repository 
 ## v0.6.0 persistent task tracking and controlled knowledge
 
 - **Persistent task board:** `POST /api/tasks/plans` creates a dependency-ordered plan and stores it in the same SQLite database. `GET /api/tasks` lists tasks; `GET /api/tasks/plans/{plan_id}` reads a plan; `PATCH /api/tasks/{task_id}` updates a task status.
-- **Human-reviewed status changes:** every status update requires an `approved_by` reviewer. Allowed states are `pending`, `in_progress`, `blocked`, `completed`, and `cancelled`. Terminal tasks cannot be reopened, and a task cannot be completed until all dependencies are completed.
+- **Authenticated status changes:** every status update requires a valid server-side Bearer token; the audit actor is assigned by the server. Allowed states are `pending`, `in_progress`, `blocked`, `completed`, and `cancelled`. Terminal tasks cannot be reopened, and a task cannot be completed until all dependencies are completed.
 - **Controlled shared knowledge:** `POST /api/memory/proposals` submits a knowledge proposal. It remains invisible to agents until a human approves it with `PATCH /api/memory/proposals/{proposal_id}`. Rejected proposals never enter shared memory.
-- **Review queue:** `GET /api/memory/proposals` lists pending or reviewed proposals. The approval decision and reviewer are retained.
+- **Review queue:** `GET /api/memory/proposals` lists pending or reviewed proposals. The approval decision and authenticated token-holder audit label are retained.
 - **Persistence:** task plans, task states, status history, knowledge proposals, and approved notes share the configured SQLite database. Use persistent disk when deploying.
 - **Safety:** creating a plan does not execute tasks, change GitHub repositories, run generated code, create PRs, or deploy anything. API mutations require a valid server-side Bearer token. Reviewer identity is derived from the authenticated token holder rather than accepted from request JSON.
 
