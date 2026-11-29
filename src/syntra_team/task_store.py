@@ -12,6 +12,8 @@ class TaskStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             db.executescript("""
+            CREATE TABLE IF NOT EXISTS shared_notes (
+              id TEXT PRIMARY KEY, note TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS task_plans(id TEXT PRIMARY KEY, goal TEXT NOT NULL, created_at TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS tracked_tasks(
               id TEXT PRIMARY KEY, plan_id TEXT NOT NULL, source_task_id TEXT NOT NULL,
@@ -88,7 +90,7 @@ class TaskStore:
                 for dep in deps:
                     state = db.execute("SELECT status FROM tracked_tasks WHERE id=?", (dep,)).fetchone()
                     if not state or state["status"] != "completed":
-                        raise ValueError("All dependency tasks must be completed first.")
+                        raise ValueError("All dependencies must be completed first.")
             now = _timestamp(utc_now())
             db.execute("UPDATE tracked_tasks SET status=?,updated_at=?,updated_by=? WHERE id=?",
                        (status, now, reviewer[:80], task_id))
