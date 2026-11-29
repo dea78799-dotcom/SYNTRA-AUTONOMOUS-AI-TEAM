@@ -72,7 +72,7 @@ def test_task_and_knowledge_api(tmp_path, monkeypatch):
     path = tmp_path / "api.sqlite3"
     monkeypatch.setattr(main, "memory_store", SharedMemory(path))
     monkeypatch.setattr(main, "task_store", TaskStore(path))
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers={"Authorization": "Bearer test-token"}) as client:
         response = client.post("/api/tasks/plans", json={"goal": "Build a responsive website"})
         assert response.status_code == 200
         plan = response.json()["plan"]
