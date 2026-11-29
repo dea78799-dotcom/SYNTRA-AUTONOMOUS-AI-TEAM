@@ -76,6 +76,7 @@ def test_dashboard_api_contracts(tmp_path, monkeypatch):
             "/api/tasks/plans", json={"goal": "Verify dashboard task data"}
         )
         assert saved.status_code == 200
+        expected_task_count = len(saved.json()["plan"]["tasks"])
         tasks = dashboard_client.get("/api/tasks?limit=30").json()
         memory_status = dashboard_client.get("/api/memory/status").json()
         context = dashboard_client.get("/api/memory/context/ceo").json()
@@ -85,7 +86,7 @@ def test_dashboard_api_contracts(tmp_path, monkeypatch):
     assert all({"name", "specialty"} <= agent.keys() for agent in team["agents"])
     assert {"mode", "provider_configured", "external_calls_enabled",
             "max_calls_per_run", "api_key_exposed"} <= ai.keys()
-    assert len(tasks["items"]) == 9
+    assert len(tasks["items"]) == expected_task_count
     assert all({"title", "agent", "status", "priority"} <= task.keys()
                for task in tasks["items"])
     assert {"shared_notes", "working_events", "archived_events",
