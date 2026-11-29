@@ -79,3 +79,30 @@ def test_working_memory_and_archive_survive_new_store_instance(tmp_path):
     second = SharedMemory(path)
     assert second.status(now=BASE)["shared_notes"] == 1
     assert len(second.context_for("business", now=BASE)["recent_events"]) == 1
+
+
+def test_shared_memory_is_injected_into_all_nine_specialist_tasks(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from syntra_team import main
+
+    store = SharedMemory(tmp_path / "api-memory.sqlite3")
+    store.add_shared_note("Use SQLite for durable project memory.", now=BASE)
+    monkeypatch.setattr(main, "memory_store", store)
+
+    with TestClient(main.app) as client:
+        response = client.post("/api/plan", json={"goal": "Review this project carefully"})
+
+    assert response.status_code == 200
+    tasks = response.json()["plan"]["tasks"]
+    assert len(tasks) == 9
+    assert all("Use SQLite for durable project memory." in task["description"] for task in tasks)
+
+
+def test_orchestrator_receives_shared_memory_context():
+    from syntra_team.orchestrator import create_orchestration_plan
+
+    plan = create_orchestration_plan(
+        "Build a responsive website",
+        shared_memory_context="Keep all changes review-only."
+    )
+    assert all("Keep all changes review-only." in task.description for task in plan.tasks)
