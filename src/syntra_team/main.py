@@ -13,6 +13,7 @@ from .orchestrator import create_orchestration_plan, validate_task_graph
 from .memory import SharedMemory
 from .task_store import TaskStore, STATUSES
 from .provider import AIProviderError
+from .config import settings
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -123,8 +124,8 @@ async def ai_status():
         "mode": service.mode,
         "provider_configured": service.provider_configured,
         "external_calls_enabled": service.mode == "gemini" and service.provider_configured,
-        "max_calls_per_run": 9,
-        "max_output_tokens": 512,
+        "max_calls_per_run": max(1, min(settings.max_agent_calls_per_run, 9)),
+        "max_output_tokens": settings.gemini_max_output_tokens,
         "automatic_retries": False,
         "free_rules_available": True,
         "api_key_exposed": False,
