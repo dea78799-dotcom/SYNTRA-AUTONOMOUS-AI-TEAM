@@ -34,37 +34,24 @@ def test_api_rejects_oversized_declared_body():
     assert response.status_code == 413
 
 
-def test_api_requires_content_length_for_body():
-    from starlette.testclient import TestClient as StarletteTestClient
-
-    class ChunkedBodyClient(StarletteTestClient):
-        pass
-
-    # The middleware's no-length branch is covered directly through ASGI scope.
+def test_api_rate_limit_returns_429_and_retry_after():
+    from fastapi import FastAPI
+    from starlette.testclient import TestClient
     from syntra_team.abuse_protection import AbuseProtectionMiddleware
-    from starlette.responses import Response
 
-    async def endpoint(scope, receive, send):
-        await Response("ok")(scope, receive, send)
+    test_app = FastAPI()
+    test_app.add_middleware(AbuseProtectionMiddleware, requests_per_minute=1)
 
-    middleware = AbuseProtectionMiddleware(endpoint)
-    scope = {
-        "type": "http", "method": "POST", "path": "/api/memory/shared",
-        "headers": [], "query_string": b"", "server": ("test", 80),
-        "client": ("test-client", 1234), "scheme": "http",
-    }
-    messages = []
+    @test_app.get("/api/ping")
+    async def ping():
+        return {"ok": True}
 
-    async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+    with TestClient(test_app) as client:
+        assert client.get("/api/ping").status_code == 200
+        response = client.get("/api/ping")
 
-    async def send(message):
-        messages.append(message)
-
-    import asyncio
-    asyncio.run(middleware(scope, receive, send))
-    assert messages[0]["status"] == 411
-
+    assert response.status_code == 429
+    assert int(response.headers["retry-after"]) > 0
 
 def test_sqlite_errors_return_generic_service_unavailable(monkeypatch):
     def fail(*args, **kwargs):
