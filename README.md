@@ -1,29 +1,37 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.1.0 (zero-cost prototype mode)  
-**Provider mode:** Free rule-based workflow; no API key required  
+**Version:** 0.2.0 (zero-cost prototype mode)  
+**Provider mode:** Free rule-based workflow; no AI API key required  
 **Language:** Python 3.11+
 
 SYNTRA Autonomous AI Team is a supervised multi-agent workflow prototype. It has one CEO coordinator and nine specialist roles: Research, Developer, Frontend, Backend, Database, Security, QA & Code Review, DevOps, and Business.
 
-## Important: what works for free
+## What works for free
 
-The default `free_rules` mode does not call ChatGPT, OpenAI, Gemini, or any paid AI service. The CEO assigns template-based tasks and the specialist roles return role-specific checklists. This is an automation prototype, not nine independent reasoning models. It requires no bank account, payment card, VPS, or API key.
+The default `free_rules` mode does not call ChatGPT, OpenAI, Gemini, or any paid AI service. The CEO assigns template-based tasks and specialist roles return role-specific checklists. This is an automation prototype, not nine independent reasoning models. It requires no bank account, payment card, VPS, or API key.
 
-A future language-model adapter can be added only when a genuinely free and age-appropriate provider is available. Do not add payment details or borrow an adult's financial account to enable this project.
+A future language-model adapter can be considered only if a genuinely free and age-appropriate provider is available. Do not add payment details or borrow an adult's financial account to enable this project.
 
-## Current capabilities
+## v0.2.0 capabilities
 
 - FastAPI service with health and team endpoints.
 - CEO task allocation to nine specialist roles.
 - `POST /api/plan` creates a nine-task plan.
-- `POST /api/run` creates role-specific checklists.
-- GitHub Actions runs automated tests.
-- No external AI calls or paid services in default mode.
+- `POST /api/run` creates nine role-specific checklists.
+- Read-only scanner for public GitHub repositories.
+- Detects missing README, .gitignore, LICENSE, CI workflow, and conventional tests.
+- Flags potentially sensitive filenames such as tracked `.env` files and common private-key filenames without opening or printing their contents.
+- Scheduled GitHub Actions scan of this repository (daily) and manual workflow dispatch.
+- JSON and Markdown scan report formats; optional output file is local only.
+- Automated tests run in GitHub Actions.
+
+## Important scanner limits
+
+The scanner uses GitHub's public read-only API and does not support private repositories. It checks repository structure and filenames only; it does not inspect file contents, prove that secrets are present, perform a full vulnerability audit, or guarantee that a project is safe. GitHub API rate limits may apply.
 
 ## Safety boundaries
 
-This release does not read private repositories, edit files, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. Human review is required before any repository or external action.
+This release does not edit repository files, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. The scheduled workflow has `contents: read` permission. Human review is required before any repository or external action.
 
 ## Run locally
 
@@ -43,21 +51,34 @@ This release does not read private repositories, edit files, create pull request
 
 5. Open `http://127.0.0.1:8000/docs`.
 
+## Run the repository scanner
+
+Scan a public repository:
+
+```bash
+PYTHONPATH=src python -m syntra_team.cli owner/repository
+```
+
+Output JSON:
+
+```bash
+PYTHONPATH=src python -m syntra_team.cli owner/repository --format json
+```
+
+Save a local Markdown report:
+
+```bash
+PYTHONPATH=src python -m syntra_team.cli owner/repository --output scan-report.md
+```
+
+The scanner only reads public GitHub metadata and the repository tree. It never writes to GitHub.
+
 ## API endpoints
 
 - `GET /health` — service health and active mode.
 - `GET /api/team` — list the nine specialists and CEO.
 - `POST /api/plan` — create a plan without executing it.
 - `POST /api/run` — generate nine role-specific checklists.
-
-Example request:
-
-```json
-{
-  "goal": "Review the project architecture and suggest safe improvements",
-  "repository": "dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM"
-}
-```
 
 ## Run tests
 
