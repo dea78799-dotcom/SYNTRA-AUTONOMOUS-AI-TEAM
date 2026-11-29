@@ -2,17 +2,19 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # Free rules mode is the default. OpenAI is optional and intentionally disabled.
+    # External AI calls are opt-in. The default never sends data outside this app.
     ai_mode: str = "free_rules"
-    openai_api_key: str = ""
-    openai_model: str = "gpt-4.1-mini"
-    openai_timeout_seconds: float = 30.0
-    max_agent_calls_per_run: int = 10
-    max_parallel_agents: int = 1
-    github_token: str = ""
-    github_repository: str = "dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_timeout_seconds: float = 20.0
+    gemini_max_output_tokens: int = 512
+    max_agent_calls_per_run: int = 9
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_prefix="SYNTRA_",
+        extra="ignore",
+    )
 
 
 settings = Settings()
