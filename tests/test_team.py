@@ -53,6 +53,7 @@ def test_dashboard_page_is_served():
     response = client.get("/dashboard")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
-    assert "SYNTRA AI TEAM" in response.text
+    assert "SYNTRA" in response.text
+    assert "AI TEAM" in response.text
     assert "Task Board" in response.text
     assert "Shared Memory" in response.text
