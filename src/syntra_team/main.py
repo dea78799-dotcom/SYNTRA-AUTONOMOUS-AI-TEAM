@@ -16,6 +16,7 @@ from .provider import AIProviderError
 from .config import settings
 from .dashboard import router as dashboard_router
 from .security import require_api_token
+from .security_headers import SecurityHeadersMiddleware
 
 service = TeamService()
 memory_store = SharedMemory()
@@ -46,7 +47,7 @@ app = FastAPI(
     description="A zero-cost, supervised multi-agent workflow prototype with shared memory.",
     lifespan=lifespan,
 )
-
+app.add_middleware(SecurityHeadersMiddleware)
 app.include_router(dashboard_router)
 
 
@@ -64,13 +65,16 @@ class MemoryEventRequest(BaseModel):
 class TaskStatusRequest(BaseModel):
     status: str = Field(min_length=1, max_length=30)
 
+
 class KnowledgeProposalRequest(BaseModel):
     note: str = Field(min_length=1, max_length=2000)
     proposed_by: str = Field(default="human", min_length=1, max_length=80)
 
+
 class KnowledgeReviewRequest(BaseModel):
     decision: str = Field(min_length=1, max_length=20)
     decision_note: str = Field(default="", max_length=500)
+
 
 @app.get("/health")
 async def health():
@@ -174,45 +178,65 @@ async def create_persistent_task_plan(request: TaskRequest):
     return {"status": "saved_not_executed", "plan": saved,
             "safety": {"tasks_executed": False, "github_write": False, "requires_human_approval": True}}
 
+
 @app.get("/api/tasks/plans/{plan_id}", dependencies=[Depends(require_api_token)])
 async def get_persistent_task_plan(plan_id: str):
     plan = task_store.get_plan(plan_id)
-    if plan is None: raise HTTPException(status_code=404, detail="Task plan not found.")
+    if plan is None:
+        raise HTTPException(status_code=404, detail="Task plan not found.")
     return plan
+
 
 @app.get("/api/tasks", dependencies=[Depends(require_api_token)])
 async def list_persistent_tasks(status: str | None = None, plan_id: str | None = None, limit: int = 100):
-    if status is not None and status not in STATUSES: raise HTTPException(status_code=400, detail="Unknown task status.")
-    if limit < 1 or limit > 500: raise HTTPException(status_code=400, detail="Limit must be between 1 and 500.")
+    if status is not None and status not in STATUSES:
+        raise HTTPException(status_code=400, detail="Unknown task status.")
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=400, detail="Limit must be between 1 and 500.")
     return {"items": task_store.list_tasks(status=status, plan_id=plan_id, limit=limit)}
+
 
 @app.patch("/api/tasks/{task_id}", dependencies=[Depends(require_api_token)])
 async def update_persistent_task_status(task_id: str, request: TaskStatusRequest, operator: str = Depends(require_api_token)):
-    try: item = task_store.update_status(task_id, request.status, operator)
-    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if item is None: raise HTTPException(status_code=404, detail="Task not found.")
+    try:
+        item = task_store.update_status(task_id, request.status, operator)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Task not found.")
     memory_store.record_activity("task_status", f"Task status changed to {item['status']}.",
                                  f"Task: {item['title'][:180]}. Authorized operator: {operator}.")
     return {"status": "updated", "task": item, "approval_basis": "valid_server_bearer_token"}
 
+
 @app.post("/api/memory/proposals", dependencies=[Depends(require_api_token)])
 async def propose_shared_knowledge(request: KnowledgeProposalRequest):
-    try: item = task_store.propose_knowledge(request.note, request.proposed_by)
-    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        item = task_store.propose_knowledge(request.note, request.proposed_by)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "pending_human_review", "proposal": item, "visible_to_agents": False}
+
 
 @app.get("/api/memory/proposals", dependencies=[Depends(require_api_token)])
 async def list_shared_knowledge_proposals(status: str | None = None, limit: int = 100):
-    try: items = task_store.list_knowledge(status=status, limit=limit)
-    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        items = task_store.list_knowledge(status=status, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items}
+
 
 @app.patch("/api/memory/proposals/{proposal_id}", dependencies=[Depends(require_api_token)])
 async def review_shared_knowledge(proposal_id: str, request: KnowledgeReviewRequest, operator: str = Depends(require_api_token)):
-    try: item = task_store.review_knowledge(proposal_id, request.decision, operator, request.decision_note)
-    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if item is None: raise HTTPException(status_code=404, detail="Knowledge proposal not found.")
-    return {"status": item['status'], "proposal": item, "visible_to_agents": item['status'] == 'approved'}
+    try:
+        item = task_store.review_knowledge(proposal_id, request.decision, operator, request.decision_note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Knowledge proposal not found.")
+    return {"status": item["status"], "proposal": item, "visible_to_agents": item["status"] == "approved"}
+
 
 @app.get("/api/memory/context/{agent}", dependencies=[Depends(require_api_token)])
 async def get_shared_memory_context(agent: str):
@@ -249,9 +273,7 @@ async def add_shared_memory_note(request: SharedNoteRequest):
 @app.post("/api/memory/events", dependencies=[Depends(require_api_token)])
 async def add_memory_event(request: MemoryEventRequest):
     try:
-        item = memory_store.add_event(
-            request.category, request.summary, request.created_by
-        )
+        item = memory_store.add_event(request.category, request.summary, request.created_by)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "saved_to_24h_working_memory", "item": item}
