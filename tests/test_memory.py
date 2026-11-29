@@ -29,7 +29,7 @@ def test_event_stays_in_working_memory_until_24_hours(tmp_path):
 
     before_expiry = memory.context_for("qa_reviewer", now=BASE + timedelta(hours=23, minutes=59))
     assert len(before_expiry["recent_events"]) == 1
-    assert memory.status()["archived_events"] == 0
+    assert memory.status(now=BASE + timedelta(hours=23, minutes=59))["archived_events"] == 0
 
 
 def test_event_moves_to_archive_at_24_hours_without_losing_summary(tmp_path):
