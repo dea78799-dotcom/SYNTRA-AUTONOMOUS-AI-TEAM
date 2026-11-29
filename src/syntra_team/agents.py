@@ -31,25 +31,34 @@ class TeamService:
     def mode(self) -> str:
         return "free_rules"
 
-    async def make_plan(self, goal: str, repository: str | None) -> TaskPlan:
+    async def make_plan(
+        self, goal: str, repository: str | None,
+        shared_memory_context: str = ""
+    ) -> TaskPlan:
         tasks = []
+        memory_section = (
+            f"\n\nShared team memory (read-only):\n{shared_memory_context[:700]}"
+            if shared_memory_context else
+            "\n\nShared team memory: no saved context yet."
+        )
         for agent in AGENTS:
             tasks.append(PlannedTask(
                 title=f"{agent.name}: analyze the goal",
                 description=(
-                    f"Goal: {goal}\\nRepository: {repository or 'not specified'}\\n"
+                    f"Goal: {goal}\nRepository: {repository or 'not specified'}\n"
                     f"Specialty: {agent.specialty}. Provide a checklist of what should be inspected "
                     "and a safe proposed next step. Do not claim to have changed files."
-                ),
+                    f"{memory_section}"
+                )[:2000],
                 agent=agent.key,
                 priority="high" if agent.key in {"security", "qa_reviewer"} else "medium",
             ))
         return TaskPlan(
-            summary="Free prototype plan: the CEO assigned one analysis task to each specialist role.",
+            summary="Free prototype plan: the CEO assigned one analysis task to each specialist role. Shared memory context is attached to every role.",
             tasks=tasks,
             risks=[
                 "Free rules mode does not use a language model; its task allocation is template-based.",
-                "Repository changes, merges, deployments, and payments require separate human approval.",
+                "Shared memory is read-only during planning; repository changes, merges, deployments, and payments require separate human approval.",
             ],
         )
 
