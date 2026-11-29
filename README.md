@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.2.0 (zero-cost prototype mode)  
+**Version:** 0.3.0 (zero-cost prototype mode)  
 **Provider mode:** Free rule-based workflow; no AI API key required  
 **Language:** Python 3.11+
 
@@ -25,13 +25,13 @@ A future language-model adapter can be considered only if a genuinely free and a
 - JSON and Markdown scan report formats; optional output file is local only.
 - Automated tests run in GitHub Actions.
 
-## Important scanner limits
+## v0.3.0 patch proposal workflow\n\n- `POST /api/proposals/{owner}/{repository}` scans a public repository and returns allowlisted patch previews.\n- The first supported proposal is a generic `.gitignore` when one is missing.\n- Proposals are unified diffs with `proposed_not_applied` status.\n- This version does not apply patches, create branches, create pull requests, or merge changes. Review the diff and adapt it before any manual use.\n\n## Important scanner limits
 
 The scanner uses GitHub's public read-only API and does not support private repositories. It checks repository structure and filenames only; it does not inspect file contents, prove that secrets are present, perform a full vulnerability audit, or guarantee that a project is safe. GitHub API rate limits may apply.
 
 ## Safety boundaries
 
-This release does not edit repository files, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. The scheduled workflow has `contents: read` permission. Human review is required before any repository or external action.
+This release does not automatically edit target repositories, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. The scheduled workflow has `contents: read` permission. Human review is required before any repository or external action.
 
 ## Run locally
 
@@ -78,7 +78,7 @@ The scanner only reads public GitHub metadata and the repository tree. It never 
 - `GET /health` — service health and active mode.
 - `GET /api/team` — list the nine specialists and CEO.
 - `POST /api/plan` — create a plan without executing it.
-- `POST /api/run` — generate nine role-specific checklists.
+- `POST /api/run` — generate nine role-specific checklists.\n- `POST /api/proposals/{owner}/{repository}` — generate review-only patch previews.
 
 ## Run tests
 
@@ -90,7 +90,7 @@ PYTHONPATH=src pytest -q
 
 - v0.1.0: free workflow prototype and role-based task allocation.
 - v0.2.0: read-only public GitHub repository inspection and automated report generation.
-- v0.3.0: proposed patches on isolated branches, with explicit approval before pull requests.
+- v0.3.0: allowlisted patch previews with human review; no automatic application.
 - Later: optional free-model integration if its terms, availability, and age requirements allow it.
 
 No revenue or fully autonomous operation is guaranteed. Any future business activity must be lawful, transparent, and supervised by a parent or guardian.
