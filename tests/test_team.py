@@ -102,9 +102,13 @@ def test_protected_api_rejects_missing_or_invalid_token():
     from fastapi.testclient import TestClient
 
     with TestClient(app) as unauthenticated:
+        assert unauthenticated.get("/api/team").status_code == 401
+        assert unauthenticated.get("/api/ai/status").status_code == 401
         assert unauthenticated.get("/api/tasks").status_code == 401
         assert unauthenticated.get("/api/memory/context/ceo").status_code == 401
     with TestClient(app, headers={"Authorization": "Bearer wrong-token"}) as invalid:
+        assert invalid.get("/api/team").status_code == 401
+        assert invalid.get("/api/ai/status").status_code == 401
         assert invalid.post("/api/tasks/plans", json={"goal": "Test auth"}).status_code == 401
 
 
