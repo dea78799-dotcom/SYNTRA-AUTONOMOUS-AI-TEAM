@@ -220,3 +220,13 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Rate limiting uses the direct ASGI client address and deliberately ignores caller-supplied forwarding headers. When deployed behind a reverse proxy, configure trusted client-IP handling and edge rate limits at the proxy/platform; otherwise multiple users may share the proxy's address.
 - The in-memory limiter is per application process. Multi-worker or multi-instance deployments need a shared rate-limit backend or gateway-level enforcement.
 - No database migration, live provider request, repository write, or deployment was performed.
+
+
+## v0.8.4 dependency audit and code quality
+
+- GitHub Actions compiles the Python source with `compileall` before tests.
+- Ruff runs focused correctness checks (`E4,E7,E9,F`) against `src` and `tests`; this avoids broad formatting changes.
+- `pip-audit` checks the resolved dependencies from `requirements.txt` against its vulnerability database. A finding fails CI and must be reviewed before release.
+- The dependency manifest retains bounded compatible version ranges; CI audits the actual resolved versions on each run. This is not a lockfile or a guarantee against every supply-chain risk.
+- The workflow uses read-only repository permissions and does not deploy, publish packages, or call an AI provider.
+- A clean audit applies only to the dependency versions resolved at the time of that CI run. Re-run the workflow as dependencies and vulnerability data change.
