@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.2 (security audit; free rules default; optional Gemini adapter)  
+**Version:** 0.8.3 (reliability and abuse protection; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -209,3 +209,14 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Content Security Policy is not enabled yet because the current dashboard uses inline JavaScript and CSS. Add a nonce/hash-based policy as part of a dashboard asset refactor rather than breaking the UI with an unsafe policy.
 - Rate limiting, per-user accounts/roles, request-body size limits, deployment-level HTTPS/HSTS, and automated dependency vulnerability scanning are not implemented by this audit. Do not expose a public production deployment until these operational controls are addressed.
 - No production deployment or live provider calls were performed.
+
+
+## v0.8.3 reliability and abuse protection
+
+- API endpoints are rate-limited to 60 requests per minute per observed client IP, with HTTP 429 and `Retry-After` when exceeded. The in-process limiter has bounded key storage; it is not a distributed limiter and resets when the process restarts.
+- API `POST`, `PUT`, and `PATCH` requests must include `Content-Length`; bodies larger than 1 MiB are rejected with HTTP 413, and missing lengths receive HTTP 411. Configure an additional request-body limit at the reverse proxy/hosting layer.
+- SQLite connections explicitly set a 10-second busy timeout to handle short concurrent write contention more predictably.
+- SQLite operational failures return a generic HTTP 503 response and a short `Retry-After`; internal database details are not returned to clients.
+- Rate limiting uses the direct ASGI client address and deliberately ignores caller-supplied forwarding headers. When deployed behind a reverse proxy, configure trusted client-IP handling and edge rate limits at the proxy/platform; otherwise multiple users may share the proxy's address.
+- The in-memory limiter is per application process. Multi-worker or multi-instance deployments need a shared rate-limit backend or gateway-level enforcement.
+- No database migration, live provider request, repository write, or deployment was performed.
