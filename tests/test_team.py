@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from syntra_team.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"Authorization": "Bearer test-token"})
 
 
 def test_health_reports_free_mode():
@@ -69,7 +69,7 @@ def test_dashboard_api_contracts(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "task_store", TaskStore(db_path))
     memory.record_activity("test", "Dashboard API test.", "Contract data is available.")
 
-    with TestClient(main.app) as dashboard_client:
+    with TestClient(main.app, headers={"Authorization": "Bearer test-token"}) as dashboard_client:
         team = dashboard_client.get("/api/team").json()
         ai = dashboard_client.get("/api/ai/status").json()
         saved = dashboard_client.post(
