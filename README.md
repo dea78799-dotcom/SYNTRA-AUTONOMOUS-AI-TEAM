@@ -177,3 +177,13 @@ New endpoint:
 Google's official compatibility documentation: https://ai.google.dev/gemini-api/docs/openai
 
 **Important:** A configured API key can consume provider quota and may incur charges depending on account and current terms. The code does not claim that all Gemini usage is free. For this project, keep `free_rules` enabled unless a parent/guardian approves any provider account and cost implications.
+
+
+## v0.8.0 read-only Agent Dashboard
+
+- Open `/dashboard` in the running application for a responsive, phone-friendly overview of the CEO coordinator and nine specialist roles.
+- The dashboard reads the existing team, AI status, persistent task board, shared memory status, and recent activity APIs.
+- The dashboard does not expose task status mutation, knowledge approval, repository write, code execution, or deployment controls.
+- Specialist reports are returned by `POST /api/run` but are not yet stored as a separate report history; the dashboard labels this limitation rather than inventing report records.
+- The default `free_rules` mode remains unchanged. The dashboard does not enable Gemini or configure API keys.
+- Dashboard data endpoints are read-only; application API access control remains the deployment operator's responsibility. Do not expose write-capable API endpoints publicly without authentication.
