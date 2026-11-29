@@ -1,44 +1,59 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.3.0 (zero-cost prototype mode)  
-**Provider mode:** Free rule-based workflow; no AI API key required  
+**Version:** 0.4.0 (zero-cost prototype mode)  
+**Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
-SYNTRA Autonomous AI Team is a supervised multi-agent workflow prototype. It has one CEO coordinator and nine specialist roles: Research, Developer, Frontend, Backend, Database, Security, QA & Code Review, DevOps, and Business.
+SYNTRA Autonomous AI Team is a supervised workflow prototype with one CEO coordinator and nine specialist roles: Research, Developer, Frontend, Backend, Database, Security, QA & Code Review, DevOps, and Business.
 
-## What works for free
+## Free mode and actual limitations
 
-The default `free_rules` mode does not call ChatGPT, OpenAI, Gemini, or any paid AI service. The CEO assigns template-based tasks and specialist roles return role-specific checklists. This is an automation prototype, not nine independent reasoning models. It requires no bank account, payment card, VPS, or API key.
+The default \`free_rules\` mode does not call ChatGPT, OpenAI, Gemini, or any paid AI service. The roles are software-defined rule/checklist modules, not nine independent AI models. The v0.4.0 orchestrator uses explicit keyword rules to route work and construct a dependency-ordered plan. It does not autonomously understand arbitrary requests as a language model would.
 
-A future language-model adapter can be considered only if a genuinely free and age-appropriate provider is available. Do not add payment details or borrow an adult's financial account to enable this project.
+No bank account, payment card, VPS, or API key is required.
 
-## v0.2.0 capabilities
+## v0.4.0 task orchestration
 
-- FastAPI service with health and team endpoints.
-- CEO task allocation to nine specialist roles.
-- `POST /api/plan` creates a nine-task plan.
-- `POST /api/run` creates nine role-specific checklists.
-- Read-only scanner for public GitHub repositories.
-- Detects missing README, .gitignore, LICENSE, CI workflow, and conventional tests.
-- Flags potentially sensitive filenames such as tracked `.env` files and common private-key filenames without opening or printing their contents.
-- Scheduled GitHub Actions scan of this repository (daily) and manual workflow dispatch.
-- JSON and Markdown scan report formats; optional output file is local only.
-- Automated tests run in GitHub Actions.
+- \`POST /api/orchestrate\` accepts a goal and optional repository label.
+- Task Router selects relevant specialist roles using documented keyword rules.
+- Dependency Manager orders tasks and validates that each dependency appears earlier in the plan.
+- Each task starts as \`pending\` and is marked \`requires_human_approval: true\`.
+- The response includes a safety summary and risk notes.
+- The endpoint does not read GitHub, execute tasks, write files, or persist progress. Task status is a plan snapshot, not a live tracker.
+
+Example request:
+
+\`\`\`json
+{
+  "goal": "Build a responsive website with FastAPI and Supabase",
+  "repository": "owner/project"
+}
+\`\`\`
 
 ## v0.3.0 patch proposal workflow
 
-- `POST /api/proposals/{owner}/{repository}` scans a public repository and returns allowlisted patch previews.
-- The first supported proposal is a generic `.gitignore` when one is missing.
-- Proposals are unified diffs with `proposed_not_applied` status.
-- This version does not apply patches, create branches, create pull requests, or merge changes. Review the diff and adapt it before any manual use.
+- \`POST /api/proposals/{owner}/{repository}\` scans a public repository and returns allowlisted patch previews.
+- The first supported proposal is a generic \`.gitignore\` when one is missing.
+- Proposals are unified diffs with \`proposed_not_applied\` status.
+- Patches are not applied and no branches or pull requests are created.
 
-## Important scanner limits
+## v0.2.0 repository scanner
 
-The scanner uses GitHub's public read-only API and does not support private repositories. It checks repository structure and filenames only; it does not inspect file contents, prove that secrets are present, perform a full vulnerability audit, or guarantee that a project is safe. GitHub API rate limits may apply.
+- Read-only scan of public GitHub repository metadata and tree.
+- Detects missing README, .gitignore, LICENSE, CI workflow, and conventional tests.
+- Flags potentially sensitive filenames without opening or printing their contents.
+- Does not support private repositories or inspect file contents.
+- GitHub API rate limits may apply.
 
-## Safety boundaries
+## API endpoints
 
-This release does not automatically edit target repositories, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. The scheduled workflow has `contents: read` permission. Human review is required before any repository or external action.
+- \`GET /health\` — service health and version.
+- \`GET /api/team\` — list specialist roles.
+- \`POST /api/plan\` — create the original nine-role template plan.
+- \`POST /api/run\` — generate role-specific checklists.
+- \`POST /api/orchestrate\` — create a routed, dependency-ordered plan only.
+- \`GET /api/scan/{owner}/{repository}\` — read-only public repository scan.
+- \`POST /api/proposals/{owner}/{repository}\` — review-only patch previews.
 
 ## Run locally
 
@@ -46,59 +61,34 @@ This release does not automatically edit target repositories, create pull reques
 2. Create and activate a virtual environment.
 3. Install dependencies:
 
-   ```bash
+   \`\`\`bash
    pip install -r requirements.txt
-   ```
+   \`\`\`
 
 4. Start the API:
 
-   ```bash
+   \`\`\`bash
    uvicorn syntra_team.main:app --app-dir src --reload
-   ```
+   \`\`\`
 
-5. Open `http://127.0.0.1:8000/docs`.
-
-## Run the repository scanner
-
-Scan a public repository:
-
-```bash
-PYTHONPATH=src python -m syntra_team.cli owner/repository
-```
-
-Output JSON:
-
-```bash
-PYTHONPATH=src python -m syntra_team.cli owner/repository --format json
-```
-
-Save a local Markdown report:
-
-```bash
-PYTHONPATH=src python -m syntra_team.cli owner/repository --output scan-report.md
-```
-
-The scanner only reads public GitHub metadata and the repository tree. It never writes to GitHub.
-
-## API endpoints
-
-- `GET /health` — service health and active mode.
-- `GET /api/team` — list the nine specialists and CEO.
-- `POST /api/plan` — create a plan without executing it.
-- `POST /api/run` — generate nine role-specific checklists.
-- `POST /api/proposals/{owner}/{repository}` — generate review-only patch previews.
+5. Open \`http://127.0.0.1:8000/docs\`.
 
 ## Run tests
 
-```bash
+\`\`\`bash
 PYTHONPATH=src pytest -q
-```
+\`\`\`
+
+## Safety boundaries
+
+The system does not automatically edit target repositories, create pull requests, merge code, execute generated code, deploy services, make purchases, or move money. GitHub Actions uses \`contents: read\`. Human review is required before any repository or external action.
+
+The scanner is not a full security audit and cannot guarantee that a repository is safe. No revenue or fully autonomous operation is guaranteed. Any future business activity must be lawful, transparent, and supervised by a parent or guardian.
 
 ## Roadmap
 
-- v0.1.0: free workflow prototype and role-based task allocation.
-- v0.2.0: read-only public GitHub repository inspection and automated report generation.
-- v0.3.0: allowlisted patch previews with human review; no automatic application.
-- Later: optional free-model integration if its terms, availability, and age requirements allow it.
-
-No revenue or fully autonomous operation is guaranteed. Any future business activity must be lawful, transparent, and supervised by a parent or guardian.
+- v0.1.0 — free role-based workflow prototype.
+- v0.2.0 — read-only public GitHub scanner.
+- v0.3.0 — allowlisted patch previews.
+- v0.4.0 — deterministic task routing, dependency ordering, and plan validation.
+- Future — evaluate optional model integration only if genuinely free, permitted, and age-appropriate.
