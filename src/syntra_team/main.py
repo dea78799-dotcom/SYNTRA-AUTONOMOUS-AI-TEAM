@@ -11,9 +11,11 @@ from .scanner import scan_public_repository
 from .proposal_engine import proposals_to_dict
 from .orchestrator import create_orchestration_plan, validate_task_graph
 from .memory import SharedMemory
+from .task_store import TaskStore, STATUSES
 
 service = TeamService()
 memory_store = SharedMemory()
+task_store = TaskStore(memory_store.db_path)
 
 
 async def _memory_maintenance():
@@ -53,6 +55,19 @@ class MemoryEventRequest(BaseModel):
     created_by: str = Field(default="human", max_length=80)
 
 
+class TaskStatusRequest(BaseModel):
+    status: str = Field(min_length=1, max_length=30)
+    approved_by: str = Field(min_length=1, max_length=80)
+
+class KnowledgeProposalRequest(BaseModel):
+    note: str = Field(min_length=1, max_length=2000)
+    proposed_by: str = Field(default="human", min_length=1, max_length=80)
+
+class KnowledgeReviewRequest(BaseModel):
+    decision: str = Field(min_length=1, max_length=20)
+    reviewed_by: str = Field(min_length=1, max_length=80)
+    decision_note: str = Field(default="", max_length=500)
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "version": __version__, "mode": service.mode}
@@ -83,7 +98,7 @@ async def plan_only(request: TaskRequest):
 
 @app.post("/api/run", response_model=RunResponse)
 async def run_team(request: TaskRequest):
-    plan = await service.make_plan(request.goal, request.repository)
+    plan = await service.make_plan(request.goal, request.repository, memory_store.prompt_context())
     reports = []
     for task in plan.tasks:
         reports.append(await service.run_agent(task))
@@ -122,6 +137,60 @@ async def orchestrate_tasks(request: TaskRequest):
         },
     }
 
+
+@app.post("/api/tasks/plans")
+async def create_persistent_task_plan(request: TaskRequest):
+    try:
+        plan = create_orchestration_plan(request.goal, request.repository, memory_store.prompt_context())
+        if not validate_task_graph(plan):
+            raise ValueError("Generated task graph failed validation.")
+        saved = task_store.create_plan(plan)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    memory_store.record_activity("task_tracking", "Saved a persistent task plan.",
+                                 f"Created {len(saved['tasks'])} tasks. All remain pending and require approval.")
+    return {"status": "saved_not_executed", "plan": saved,
+            "safety": {"tasks_executed": False, "github_write": False, "requires_human_approval": True}}
+
+@app.get("/api/tasks/plans/{plan_id}")
+async def get_persistent_task_plan(plan_id: str):
+    plan = task_store.get_plan(plan_id)
+    if plan is None: raise HTTPException(status_code=404, detail="Task plan not found.")
+    return plan
+
+@app.get("/api/tasks")
+async def list_persistent_tasks(status: str | None = None, plan_id: str | None = None, limit: int = 100):
+    if status is not None and status not in STATUSES: raise HTTPException(status_code=400, detail="Unknown task status.")
+    if limit < 1 or limit > 500: raise HTTPException(status_code=400, detail="Limit must be between 1 and 500.")
+    return {"items": task_store.list_tasks(status=status, plan_id=plan_id, limit=limit)}
+
+@app.patch("/api/tasks/{task_id}")
+async def update_persistent_task_status(task_id: str, request: TaskStatusRequest):
+    try: item = task_store.update_status(task_id, request.status, request.approved_by)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None: raise HTTPException(status_code=404, detail="Task not found.")
+    memory_store.record_activity("task_status", f"Task status changed to {item['status']}.",
+                                 f"Task: {item['title'][:180]}. Human reviewer: {request.approved_by[:80]}.")
+    return {"status": "updated", "task": item, "human_approved": True}
+
+@app.post("/api/memory/proposals")
+async def propose_shared_knowledge(request: KnowledgeProposalRequest):
+    try: item = task_store.propose_knowledge(request.note, request.proposed_by)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "pending_human_review", "proposal": item, "visible_to_agents": False}
+
+@app.get("/api/memory/proposals")
+async def list_shared_knowledge_proposals(status: str | None = None, limit: int = 100):
+    try: items = task_store.list_knowledge(status=status, limit=limit)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items}
+
+@app.patch("/api/memory/proposals/{proposal_id}")
+async def review_shared_knowledge(proposal_id: str, request: KnowledgeReviewRequest):
+    try: item = task_store.review_knowledge(proposal_id, request.decision, request.reviewed_by, request.decision_note)
+    except ValueError as exc: raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None: raise HTTPException(status_code=404, detail="Knowledge proposal not found.")
+    return {"status": item['status'], "proposal": item, "visible_to_agents": item['status'] == 'approved'}
 
 @app.get("/api/memory/context/{agent}")
 async def get_shared_memory_context(agent: str):
