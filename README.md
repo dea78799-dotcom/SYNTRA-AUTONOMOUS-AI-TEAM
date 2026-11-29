@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.5.0 (zero-cost prototype mode)  
+**Version:** 0.6.0 (zero-cost prototype mode)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -130,3 +130,25 @@ The scanner is not a full security audit and cannot guarantee that a repository 
 - v0.3.0 — allowlisted patch previews.
 - v0.4.0 — deterministic task routing and dependency ordering.
 - v0.5.0 — shared SQLite memory and 24-hour activity archive.
+
+
+## v0.6.0 persistent task tracking and controlled knowledge
+
+- **Persistent task board:** `POST /api/tasks/plans` creates a dependency-ordered plan and stores it in the same SQLite database. `GET /api/tasks` lists tasks; `GET /api/tasks/plans/{plan_id}` reads a plan; `PATCH /api/tasks/{task_id}` updates a task status.
+- **Human-reviewed status changes:** every status update requires an `approved_by` reviewer. Allowed states are `pending`, `in_progress`, `blocked`, `completed`, and `cancelled`. Terminal tasks cannot be reopened, and a task cannot be completed until all dependencies are completed.
+- **Controlled shared knowledge:** `POST /api/memory/proposals` submits a knowledge proposal. It remains invisible to agents until a human approves it with `PATCH /api/memory/proposals/{proposal_id}`. Rejected proposals never enter shared memory.
+- **Review queue:** `GET /api/memory/proposals` lists pending or reviewed proposals. The approval decision and reviewer are retained.
+- **Persistence:** task plans, task states, status history, knowledge proposals, and approved notes share the configured SQLite database. Use persistent disk when deploying.
+- **Safety:** creating a plan does not execute tasks, change GitHub repositories, run generated code, create PRs, or deploy anything. The reviewer field is an application-level approval record, not a login or authentication system; deploy behind trusted access controls before exposing write endpoints publicly.
+
+New endpoints:
+- `POST /api/tasks/plans`
+- `GET /api/tasks/plans/{plan_id}`
+- `GET /api/tasks?status=pending&limit=100`
+- `PATCH /api/tasks/{task_id}` with `{"status":"in_progress","approved_by":"human" }`
+- `POST /api/memory/proposals`
+- `GET /api/memory/proposals?status=pending`
+- `PATCH /api/memory/proposals/{proposal_id}` with `{"decision":"approved","reviewed_by":"human"}`
+
+Roadmap update:
+- v0.6.0 — persistent task board, dependency-aware status transitions, and human-reviewed shared knowledge.
