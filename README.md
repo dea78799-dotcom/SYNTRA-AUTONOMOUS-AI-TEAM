@@ -145,10 +145,10 @@ New endpoints:
 - `POST /api/tasks/plans`
 - `GET /api/tasks/plans/{plan_id}`
 - `GET /api/tasks?status=pending&limit=100`
-- `PATCH /api/tasks/{task_id}` with `{"status":"in_progress","approved_by":"human" }`
+- `PATCH /api/tasks/{task_id}` with `{"status":"in_progress"}`
 - `POST /api/memory/proposals`
 - `GET /api/memory/proposals?status=pending`
-- `PATCH /api/memory/proposals/{proposal_id}` with `{"decision":"approved","reviewed_by":"human"}`
+- `PATCH /api/memory/proposals/{proposal_id}` with `{"decision":"approved","decision_note":"Reviewed"}`
 
 Roadmap update:
 - v0.6.0 — persistent task board, dependency-aware status transitions, and human-reviewed shared knowledge.
