@@ -19,6 +19,7 @@ from .provider import AIProviderError
 from .config import settings
 from .dashboard import router as dashboard_router
 from .security import require_api_token
+from .backup_scheduler import backup_loop
 from .security_headers import SecurityHeadersMiddleware
 from .abuse_protection import AbuseProtectionMiddleware
 
@@ -37,12 +38,31 @@ async def _memory_maintenance():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     maintenance = asyncio.create_task(_memory_maintenance())
+    backup_maintenance = None
+    if settings.backup_interval_seconds:
+        if settings.backup_interval_seconds < 60:
+            raise ValueError("SYNTRA_BACKUP_INTERVAL_SECONDS must be 0 or at least 60.")
+        if not 1 <= settings.backup_retention_count <= 365:
+            raise ValueError("SYNTRA_BACKUP_RETENTION_COUNT must be between 1 and 365.")
+        backup_maintenance = asyncio.create_task(
+            backup_loop(
+                memory_store.db_path,
+                settings.backup_dir,
+                settings.backup_interval_seconds,
+                settings.backup_retention_count,
+            )
+        )
     try:
         yield
     finally:
-        maintenance.cancel()
-        with suppress(asyncio.CancelledError):
-            await maintenance
+        tasks = [maintenance]
+        if backup_maintenance is not None:
+            tasks.append(backup_maintenance)
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(
