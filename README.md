@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.8 (SQLite backup, restore, and data integrity; free rules default; optional Gemini adapter)  
+**Version:** 0.8.9 (scheduled SQLite backups, retention, and isolated recovery checks; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -275,3 +275,20 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - These are library helpers; this release does not add an automatic schedule, upload backups to a cloud service, or retain off-device copies. Operators must store backups separately from the live database and test recovery procedures.
 - Restore must be performed while the application is stopped and no process is actively using the destination database. Keep an independent copy of the current database before an intentional overwrite.
 - CI tests validate snapshots, multi-table contents, restore, overwrite protection, and corrupted-backup rejection. They do not prove recovery from a failed physical disk or hosting-provider outage.
+
+## v0.8.9 scheduled backups and recovery checks
+
+- Optional in-process scheduler uses the same SQLite file configured by `SYNTRA_MEMORY_DB`, so the shared memory and task/knowledge tables are included in each snapshot.
+- The scheduler is **disabled by default**. Enable it with `SYNTRA_BACKUP_INTERVAL_SECONDS` set to at least `60`. Example: `86400` runs once per day after application startup.
+- `SYNTRA_BACKUP_DIR` selects the backup directory (default: `data/backups`). `SYNTRA_BACKUP_RETENTION_COUNT` controls how many managed snapshots are retained (default: `7`, valid range: 1–365).
+- Backups use SQLite's online backup API, are integrity-checked before publication, and are written atomically. Retention deletes only files matching the managed `syntra-*.sqlite3` naming pattern.
+- A failed scheduled backup is logged and the scheduler continues trying at the next interval. This is a best-effort in-process schedule, not a durable external scheduler; backups do not run while the application is stopped and multiple application workers may each run their own scheduler.
+- `verify_backup_recovery(path)` restores a selected backup into an isolated temporary directory, checks the restored database, and removes the temporary copy when complete. It never overwrites the live database.
+- Keep the backup directory on persistent storage and preferably a separate failure domain from the live database. This feature does not upload backups off-device or guarantee recovery from disk/provider loss.
+- Restore of the live database remains a manual maintenance operation: stop the application, preserve the current database separately, then use the verified restore helper.
+- CI tests cover retention limits, preservation of unrelated files, isolated restore, corrupted backup rejection, and unchanged live data. CI does not test host power loss, storage failure, or a multi-worker production deployment.
+
+Environment variables:
+- `SYNTRA_BACKUP_INTERVAL_SECONDS=0` (default; disabled) or an integer of at least 60.
+- `SYNTRA_BACKUP_DIR=data/backups`.
+- `SYNTRA_BACKUP_RETENTION_COUNT=7` (1–365).
