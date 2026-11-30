@@ -65,3 +65,66 @@ def test_sqlite_errors_return_generic_service_unavailable(monkeypatch):
     assert response.status_code == 503
     assert response.json() == {"detail": "Storage temporarily unavailable."}
     assert "private database" not in response.text
+
+
+def test_api_requires_a_single_decimal_content_length():
+    from fastapi import FastAPI
+    from syntra_team.abuse_protection import AbuseProtectionMiddleware
+
+    test_app = FastAPI()
+    test_app.add_middleware(AbuseProtectionMiddleware)
+    with TestClient(test_app) as client:
+        missing = client.post("/api/ping")
+        malformed = client.post(
+            "/api/ping",
+            headers={"Content-Length": "1x"},
+            content=b"x",
+        )
+    assert missing.status_code == 411
+    assert malformed.status_code == 400
+
+
+def test_middleware_rejects_actual_streamed_body_over_limit():
+    import asyncio
+    from fastapi import FastAPI
+    from syntra_team.abuse_protection import AbuseProtectionMiddleware
+
+    called = []
+    inner_app = FastAPI()
+
+    @inner_app.post("/api/ping")
+    async def ping():
+        called.append(True)
+        return {"ok": True}
+
+    middleware = AbuseProtectionMiddleware(inner_app, max_body_bytes=4)
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/ping",
+        "raw_path": b"/api/ping",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(b"content-length", b"1"), (b"content-type", b"application/json")],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    messages = iter([
+        {"type": "http.request", "body": b"123", "more_body": True},
+        {"type": "http.request", "body": b"456", "more_body": False},
+    ])
+    sent = []
+
+    async def receive():
+        return next(messages)
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(middleware(scope, receive, send))
+    response_start = next(message for message in sent if message["type"] == "http.response.start")
+    assert response_start["status"] == 413
+    assert called == []
