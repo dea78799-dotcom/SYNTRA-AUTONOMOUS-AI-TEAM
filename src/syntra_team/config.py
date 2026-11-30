@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     gemini_timeout_seconds: float = 20.0
     gemini_max_output_tokens: int = 512
     max_agent_calls_per_run: int = 9
+    backup_interval_seconds: int = 0
+    backup_retention_count: int = 7
+    backup_dir: str = "data/backups"
 
     model_config = SettingsConfigDict(
         env_file=".env",
