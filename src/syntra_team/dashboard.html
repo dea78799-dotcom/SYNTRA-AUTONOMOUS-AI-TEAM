@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </div>
 <section class="panel"><h2>Báo cáo & hoạt động gần đây</h2><div id="activity" class="stack"><p class="muted">Đang tải hoạt động...</p></div><p class="muted" style="font-size:12px;margin-bottom:0">Lịch sử báo cáo chi tiết của từng lần chạy chưa được lưu thành kho báo cáo riêng trong phiên bản này. Phần trên hiển thị hoạt động được ghi trong Shared Memory.</p></section>
 </main>
-<footer>SYNTRA GROUP · v0.8.1 · Chỉ đọc dữ liệu · API yêu cầu Bearer token</footer>
+<footer>SYNTRA GROUP · v0.9.0-rc.1 · Chỉ đọc dữ liệu · API yêu cầu Bearer token</footer>
 <script>
 const $=id=>document.getElementById(id);
 function node(tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el}
@@ -56,7 +56,7 @@ function showError(id,msg){clear($(id));$(id).append(node("p",msg,"muted"))}
 const API_TOKEN=window.prompt("Nhập API token do quản trị viên cung cấp:")||"";
 async function get(path){const r=await fetch(path,{headers:{Accept:"application/json",Authorization:"Bearer "+API_TOKEN}});if(!r.ok)throw new Error(path+" ("+r.status+")");return r.json()}
 async function load(){
-$("refresh").disabled=true;$("refresh").textContent="Chargement…";
+$("refresh").disabled=true;$("refresh").textContent="Đang tải…";
 try{
 const [team,ai,tasks,memory,context]=await Promise.all([get("/api/team"),get("/api/ai/status"),get("/api/tasks?limit=30"),get("/api/memory/status"),get("/api/memory/context/ceo")]);
 $("role-count").textContent=team.total_agents??10;
