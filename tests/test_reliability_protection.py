@@ -154,3 +154,42 @@ def test_middleware_rejects_actual_streamed_body_over_limit():
     response_start = next(message for message in sent if message["type"] == "http.response.start")
     assert response_start["status"] == 413
     assert called == []
+
+
+def test_middleware_rejects_large_single_chunk_without_buffering_it():
+    import asyncio
+    from fastapi import FastAPI
+    from syntra_team.abuse_protection import AbuseProtectionMiddleware
+
+    oversized = b"x" * 1_048_577
+    middleware = AbuseProtectionMiddleware(FastAPI(), max_body_bytes=1_048_576)
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/ping",
+        "raw_path": b"/api/ping",
+        "query_string": b"",
+        "root_path": "",
+        "headers": [(b"content-length", b"1")],
+        "client": ("127.0.0.1", 12345),
+        "server": ("testserver", 80),
+    }
+    messages = iter([
+        {"type": "http.request", "body": oversized, "more_body": False},
+    ])
+    sent = []
+
+    async def receive():
+        return next(messages)
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(middleware(scope, receive, send))
+    response_start = next(
+        message for message in sent if message["type"] == "http.response.start"
+    )
+    assert response_start["status"] == 413
