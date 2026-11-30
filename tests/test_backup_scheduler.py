@@ -3,7 +3,7 @@ import sqlite3
 import pytest
 
 from syntra_team.backup import create_backup
-from syntra_team.backup_scheduler import run_backup_cycle, test_backup_recovery
+from syntra_team.backup_scheduler import run_backup_cycle, verify_backup_recovery
 
 
 def _database(path, value):
@@ -53,7 +53,7 @@ def test_recovery_check_restores_in_isolated_temporary_location(tmp_path):
     source, backup = tmp_path / "live.sqlite3", tmp_path / "backup.sqlite3"
     _database(source, "recoverable")
     create_backup(source, backup)
-    result = test_backup_recovery(backup)
+    result = verify_backup_recovery(backup)
     assert result == {
         "valid": True,
         "integrity": "ok",
