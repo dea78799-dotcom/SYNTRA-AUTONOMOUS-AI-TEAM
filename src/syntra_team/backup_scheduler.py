@@ -39,7 +39,7 @@ def run_backup_cycle(database_path: str | Path, backup_dir: str | Path,
     }
 
 
-def test_backup_recovery(backup_path: str | Path) -> dict:
+def verify_backup_recovery(backup_path: str | Path) -> dict:
     """Restore into an isolated temporary directory; never touch live storage."""
     source = Path(backup_path)
     verify_database(source)
