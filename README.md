@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.9 (scheduled SQLite backups, retention, and isolated recovery checks; free rules default; optional Gemini adapter)  
+**Version:** 0.9.0-rc.1 (full integration regression coverage; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -292,3 +292,13 @@ Environment variables:
 - `SYNTRA_BACKUP_INTERVAL_SECONDS=0` (default; disabled) or an integer of at least 60.
 - `SYNTRA_BACKUP_DIR=data/backups`.
 - `SYNTRA_BACKUP_RETENTION_COUNT=7` (1–365).
+
+
+## v0.9.0-rc.1 integration release candidate
+
+- Adds a release-candidate integration suite covering the ten-role roster, API authentication coverage, public health/dashboard boundaries, task orchestration, persistent task board, shared memory, and AI status secret-safety contract.
+- Adds a route-level regression guard: every registered `/api/*` route must declare the shared Bearer-token dependency. The public `/health` endpoint and static `/dashboard` page remain intentionally unauthenticated; dashboard data requests still require authentication.
+- Aligns the dashboard footer with the application version and corrects its loading label to Vietnamese.
+- The default remains `free_rules`; CI does not call Gemini or require an API key.
+- Release candidate identifier: `0.9.0-rc.1`. This is a test candidate, not a production certification or public deployment.
+- CI checks remain compileall, Ruff, pip-audit, and the complete pytest suite. No merge, tag, release publication, or deployment is performed by this branch.
