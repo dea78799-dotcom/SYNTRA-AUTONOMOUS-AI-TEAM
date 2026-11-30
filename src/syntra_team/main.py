@@ -37,13 +37,15 @@ async def _memory_maintenance():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.backup_interval_seconds < 0:
+        raise ValueError("SYNTRA_BACKUP_INTERVAL_SECONDS cannot be negative.")
+    if settings.backup_interval_seconds and settings.backup_interval_seconds < 60:
+        raise ValueError("SYNTRA_BACKUP_INTERVAL_SECONDS must be 0 or at least 60.")
+    if settings.backup_interval_seconds and not 1 <= settings.backup_retention_count <= 365:
+        raise ValueError("SYNTRA_BACKUP_RETENTION_COUNT must be between 1 and 365.")
     maintenance = asyncio.create_task(_memory_maintenance())
     backup_maintenance = None
     if settings.backup_interval_seconds:
-        if settings.backup_interval_seconds < 60:
-            raise ValueError("SYNTRA_BACKUP_INTERVAL_SECONDS must be 0 or at least 60.")
-        if not 1 <= settings.backup_retention_count <= 365:
-            raise ValueError("SYNTRA_BACKUP_RETENTION_COUNT must be between 1 and 365.")
         backup_maintenance = asyncio.create_task(
             backup_loop(
                 memory_store.db_path,
