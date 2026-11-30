@@ -68,7 +68,7 @@ def test_recovery_rejects_corrupt_backup(tmp_path):
     bad = tmp_path / "bad.sqlite3"
     bad.write_bytes(b"invalid")
     with pytest.raises(ValueError):
-        test_backup_recovery(bad)
+        verify_backup_recovery(bad)
 
 
 def test_cycle_does_not_overwrite_live_database(tmp_path):
