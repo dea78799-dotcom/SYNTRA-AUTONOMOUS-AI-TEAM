@@ -1,7 +1,6 @@
 """Per-process API abuse controls with bounded in-memory state."""
 from time import monotonic
 
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import JSONResponse
 
 
@@ -34,38 +33,82 @@ class RateLimitTracker:
         return True, max(1, int(self.window_seconds - (current - started)))
 
 
-class AbuseProtectionMiddleware(BaseHTTPMiddleware):
-    """Limit API request rate and declared body size before route processing."""
+class AbuseProtectionMiddleware:
+    """Apply API rate limits and enforce the actual streamed request-body size."""
 
     def __init__(self, app, requests_per_minute: int = 60, max_body_bytes: int = 1_048_576):
-        super().__init__(app)
+        self.app = app
         self.max_body_bytes = max_body_bytes
         self.limiter = RateLimitTracker(limit=requests_per_minute)
 
-    async def dispatch(self, request, call_next):
-        if request.url.path.startswith("/api/"):
-            if request.method in {"POST", "PUT", "PATCH"}:
-                raw_length = request.headers.get("content-length")
-                if raw_length is None:
-                    return JSONResponse(
-                        status_code=411,
-                        content={"detail": "Content-Length is required for API request bodies."},
-                    )
-                try:
-                    body_length = int(raw_length)
-                except ValueError:
-                    return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length."})
-                if body_length < 0:
-                    return JSONResponse(status_code=400, content={"detail": "Invalid Content-Length."})
-                if body_length > self.max_body_bytes:
-                    return JSONResponse(status_code=413, content={"detail": "Request body exceeds the 1 MiB limit."})
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or not scope.get("path", "").startswith("/api/"):
+            await self.app(scope, receive, send)
+            return
 
-            client = request.client.host if request.client else "unknown"
-            allowed, retry_after = self.limiter.allow(client)
-            if not allowed:
-                return JSONResponse(
-                    status_code=429,
-                    content={"detail": "API request rate limit exceeded. Try again later."},
-                    headers={"Retry-After": str(retry_after)},
-                )
-        return await call_next(request)
+        if scope["method"] in {"POST", "PUT", "PATCH"}:
+            length_values = [
+                value for name, value in scope.get("headers", [])
+                if name.lower() == b"content-length"
+            ]
+            if not length_values:
+                await JSONResponse(
+                    status_code=411,
+                    content={"detail": "Content-Length is required for API request bodies."},
+                )(scope, receive, send)
+                return
+            if len(length_values) != 1 or not length_values[0].isdigit():
+                await JSONResponse(
+                    status_code=400,
+                    content={"detail": "Invalid Content-Length."},
+                )(scope, receive, send)
+                return
+            if int(length_values[0]) > self.max_body_bytes:
+                await JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body exceeds the 1 MiB limit."},
+                )(scope, receive, send)
+                return
+
+        client = scope.get("client")
+        client_ip = client[0] if client else "unknown"
+        allowed, retry_after = self.limiter.allow(client_ip)
+        if not allowed:
+            await JSONResponse(
+                status_code=429,
+                content={"detail": "API request rate limit exceeded. Try again later."},
+                headers={"Retry-After": str(retry_after)},
+            )(scope, receive, send)
+            return
+
+        if scope["method"] not in {"POST", "PUT", "PATCH"}:
+            await self.app(scope, receive, send)
+            return
+
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            body.extend(message.get("body", b""))
+            if len(body) > self.max_body_bytes:
+                await JSONResponse(
+                    status_code=413,
+                    content={"detail": "Request body exceeds the 1 MiB limit."},
+                )(scope, receive, send)
+                return
+            if not message.get("more_body", False):
+                break
+
+        replayed = False
+
+        async def replay_body():
+            nonlocal replayed
+            if not replayed:
+                replayed = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return {"type": "http.disconnect"}
+
+        await self.app(scope, replay_body, send)
