@@ -230,3 +230,12 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - The dependency manifest retains bounded compatible version ranges; CI audits the actual resolved versions on each run. This is not a lockfile or a guarantee against every supply-chain risk.
 - The workflow uses read-only repository permissions and does not deploy, publish packages, or call an AI provider.
 - A clean audit applies only to the dependency versions resolved at the time of that CI run. Re-run the workflow as dependencies and vulnerability data change.
+
+
+## v0.8.5 integration and security regression tests
+
+- Adds end-to-end API coverage for task-plan creation, dependency-gated completion, and authenticated task audit attribution.
+- Verifies knowledge proposals remain hidden from shared agent context until approval, and cannot be reviewed twice.
+- Verifies protected API routes fail closed when the server token is unset and reject invalid bearer tokens.
+- Verifies security headers and no-store behavior are present on authentication failures.
+- These are automated regression tests; they do not constitute a penetration test or prove production deployment security.
