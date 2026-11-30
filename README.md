@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.7 (deployment configuration and operational testing; free rules default; optional Gemini adapter)  
+**Version:** 0.8.8 (SQLite backup, restore, and data integrity; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -263,3 +263,15 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Operational deployment checklist: configure the server secret, mount persistent storage, terminate TLS at the trusted platform/proxy, redirect HTTP to HTTPS, enable HSTS only at the verified TLS edge, and configure trusted proxy IP handling plus edge rate limits.
 - The in-process rate limiter remains per worker and resets on restart. Do not treat it as distributed protection; use hosting gateway controls for multi-worker or multi-instance deployments.
 - No production host, public endpoint, TLS certificate, reverse proxy, backup/restore procedure, or HSTS policy is configured or tested by this release. These remain manual deployment acceptance checks.
+
+## v0.8.8 SQLite backup, restore, and data integrity
+
+- Adds reusable SQLite backup and restore helpers using SQLite's online backup API, so a backup is a consistent database snapshot rather than a raw file copy.
+- Verifies each source and generated database with `PRAGMA integrity_check` and `PRAGMA foreign_key_check`.
+- Publishes backups and restores through a temporary file in the destination directory followed by an atomic replace.
+- Existing backup and restore destinations are never overwritten unless the caller explicitly passes `overwrite=True`.
+- Invalid or unreadable backups are rejected before the destination database is changed.
+- The backup includes all tables in the configured SQLite database, including shared memory, task tracking, task status history, and knowledge proposals.
+- These are library helpers; this release does not add an automatic schedule, upload backups to a cloud service, or retain off-device copies. Operators must store backups separately from the live database and test recovery procedures.
+- Restore must be performed while the application is stopped and no process is actively using the destination database. Keep an independent copy of the current database before an intentional overwrite.
+- CI tests validate snapshots, multi-table contents, restore, overwrite protection, and corrupted-backup rejection. They do not prove recovery from a failed physical disk or hosting-provider outage.
