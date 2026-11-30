@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.8.3 (reliability and abuse protection; free rules default; optional Gemini adapter)  
+**Version:** 0.8.7 (deployment configuration and operational testing; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -246,8 +246,20 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Replaces the deprecated Starlette TestClient dependency on plain `httpx` with `httpx2`; the Gemini adapter and mocked provider tests use the same maintained client interface.
 - Updates GitHub Actions checkout and Python setup actions to Node.js 24-compatible major versions.
 - Reworks API abuse protection as pure ASGI middleware. It validates a single decimal `Content-Length`, rejects missing or malformed values, and counts the actual streamed body bytes before the route is allowed to process a request.
-- A request that exceeds 1 MiB is rejected with HTTP 413 even if its declared length is smaller. The middleware buffers no more than the configured limit plus the first over-limit chunk before rejecting.
+- A request that exceeds 1 MiB is rejected with HTTP 413 even if its declared length is smaller. The middleware checks each incoming chunk against the remaining capacity before appending it, so its accumulated body buffer never exceeds 1 MiB.
 - Rate limiting remains 60 requests per minute per directly observed client IP. Forwarded headers are not trusted by the application. Multi-worker deployments still require gateway-level or shared rate limiting.
 - **Deployment checklist:** terminate TLS at the hosting platform or reverse proxy; redirect HTTP to HTTPS; configure HSTS at that trusted TLS edge after HTTPS is verified; configure trusted proxy/client-IP handling and edge rate limits; set `SYNTRA_API_TOKEN` as a server-side secret; and use persistent storage for SQLite.
 - The application deliberately does not emit HSTS itself because local development may run over plain HTTP and TLS termination belongs to the deployment edge. No public deployment, HTTPS endpoint, proxy configuration, or production HSTS policy was tested by this CI run.
 - This release improves request-size enforcement and deployment guidance; it is not a penetration test or a production security certification.
+
+
+## v0.8.7 deployment configuration and operational testing
+
+- Adds a bounded-buffer regression test for a single oversized ASGI body chunk. The middleware checks the incoming chunk size against remaining capacity before appending, so it never stores more than 1 MiB in its accumulated request buffer.
+- Confirms that .env.example contains placeholders and safe defaults only: deterministic free_rules, blank API token and Gemini key, and the default SQLite path. Never commit a populated .env.
+- SYNTRA_API_TOKEN must be configured as a server-side secret before protected APIs can be used. The application intentionally fails closed with HTTP 503 when it is unset.
+- SYNTRA_MEMORY_DB selects the SQLite file path. The parent directory is created automatically. Hosted deployments must mount a persistent writable volume at that path; ephemeral container storage does not survive replacement or redeployment.
+- SQLite persistence is covered by tests that reopen the database through a new store instance. This verifies file-backed persistence in CI, not the durability or backup policy of any hosting provider.
+- Operational deployment checklist: configure the server secret, mount persistent storage, terminate TLS at the trusted platform/proxy, redirect HTTP to HTTPS, enable HSTS only at the verified TLS edge, and configure trusted proxy IP handling plus edge rate limits.
+- The in-process rate limiter remains per worker and resets on restart. Do not treat it as distributed protection; use hosting gateway controls for multi-worker or multi-instance deployments.
+- No production host, public endpoint, TLS certificate, reverse proxy, backup/restore procedure, or HSTS policy is configured or tested by this release. These remain manual deployment acceptance checks.
