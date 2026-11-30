@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from datetime import datetime, timezone
 import os
 from pathlib import Path
@@ -61,6 +62,9 @@ async def backup_loop(database_path: str | Path, backup_dir: str | Path,
         raise ValueError("Backup interval must be at least 60 seconds.")
     while True:
         await asyncio.sleep(interval_seconds)
-        await asyncio.to_thread(
-            run_backup_cycle, database_path, backup_dir, retention_count
-        )
+        try:
+            await asyncio.to_thread(
+                run_backup_cycle, database_path, backup_dir, retention_count
+            )
+        except Exception:
+            logging.getLogger(__name__).exception("Scheduled SQLite backup failed.")
