@@ -92,13 +92,14 @@ class AbuseProtectionMiddleware:
                 return
             if message["type"] != "http.request":
                 continue
-            body.extend(message.get("body", b""))
-            if len(body) > self.max_body_bytes:
+            chunk = message.get("body", b"")
+            if len(chunk) > self.max_body_bytes - len(body):
                 await JSONResponse(
                     status_code=413,
                     content={"detail": "Request body exceeds the 1 MiB limit."},
                 )(scope, receive, send)
                 return
+            body.extend(chunk)
             if not message.get("more_body", False):
                 break
 
