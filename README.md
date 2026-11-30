@@ -239,3 +239,15 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Verifies protected API routes fail closed when the server token is unset and reject invalid bearer tokens.
 - Verifies security headers and no-store behavior are present on authentication failures.
 - These are automated regression tests; they do not constitute a penetration test or prove production deployment security.
+
+
+## v0.8.6 production readiness and compatibility
+
+- Replaces the deprecated Starlette TestClient dependency on plain `httpx` with `httpx2`; the Gemini adapter and mocked provider tests use the same maintained client interface.
+- Updates GitHub Actions checkout and Python setup actions to Node.js 24-compatible major versions.
+- Reworks API abuse protection as pure ASGI middleware. It validates a single decimal `Content-Length`, rejects missing or malformed values, and counts the actual streamed body bytes before the route is allowed to process a request.
+- A request that exceeds 1 MiB is rejected with HTTP 413 even if its declared length is smaller. The middleware buffers no more than the configured limit plus the first over-limit chunk before rejecting.
+- Rate limiting remains 60 requests per minute per directly observed client IP. Forwarded headers are not trusted by the application. Multi-worker deployments still require gateway-level or shared rate limiting.
+- **Deployment checklist:** terminate TLS at the hosting platform or reverse proxy; redirect HTTP to HTTPS; configure HSTS at that trusted TLS edge after HTTPS is verified; configure trusted proxy/client-IP handling and edge rate limits; set `SYNTRA_API_TOKEN` as a server-side secret; and use persistent storage for SQLite.
+- The application deliberately does not emit HSTS itself because local development may run over plain HTTP and TLS termination belongs to the deployment edge. No public deployment, HTTPS endpoint, proxy configuration, or production HSTS policy was tested by this CI run.
+- This release improves request-size enforcement and deployment guidance; it is not a penetration test or a production security certification.
