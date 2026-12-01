@@ -37,3 +37,12 @@ def test_cli_rejects_unknown_output_format(monkeypatch):
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == 2
+
+def test_scheduled_scan_workflow_uses_current_actions_and_cli():
+    from pathlib import Path
+
+    workflow = Path(".github/workflows/scheduled-scan.yml").read_text(encoding="utf-8")
+    assert "actions/checkout@v6" in workflow
+    assert "actions/setup-python@v6" in workflow
+    assert "python -m syntra_team.cli" in workflow
+    assert "--format markdown" in workflow
