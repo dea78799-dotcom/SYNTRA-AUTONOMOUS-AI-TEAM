@@ -28,6 +28,10 @@ PYTHONPATH=src python -m syntra_team.deployment_preflight
 
 The command exits non-zero when a blocking configuration check fails. It does not make network requests, print secret values, verify a live certificate, or prove that a hosting volume is durable.
 
+## Token rotation
+
+The application loads `SYNTRA_API_TOKEN` at startup. To rotate it, an authorized operator must replace the server-side secret with a unique value of at least 32 characters, restart the application, then verify that the new token succeeds and the old token receives HTTP 401. Never put either value in Git, logs, browser storage, screenshots, or chat. There is one shared bearer token, not individual accounts. See [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) for the supervised recovery and rotation procedure.
+
 ## TLS, proxy, and rate limits
 
 1. Terminate TLS at the hosting platform or a trusted reverse proxy.
