@@ -17,7 +17,7 @@ def verify_database(path: str | Path) -> dict:
             header = stream.read(100)
     except OSError:
         raise
-    if len(header) < 100 or header[:16] != b"SQLite format 3\\x00":
+    if len(header) < 100 or header[:16] != b"SQLite format 3" + bytes([0]):
         raise ValueError("Database cannot be read or is not a valid SQLite database.")
     uri = f"{database.resolve().as_uri()}?mode=ro"
     try:
