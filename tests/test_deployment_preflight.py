@@ -9,7 +9,7 @@ def _config(tmp_path, **overrides):
     database_dir.mkdir(parents=True, exist_ok=True)
     backup_dir.mkdir(parents=True, exist_ok=True)
     values = {
-        "api_token": "a" * 48,
+        "api_token": "Aa9!Bb8@Cc7#Dd6$Ee5%Ff4^Gg3&Hh2*Jj1(",
         "public_base_url": "https://syntra.example",
         "memory_db": str(database_dir / "memory.sqlite3"),
         "backup_dir": str(backup_dir),
@@ -29,10 +29,11 @@ def test_preflight_accepts_complete_deployment_configuration(tmp_path):
 
 
 def test_preflight_blocks_weak_or_missing_server_token(tmp_path):
-    result = run_preflight(_config(tmp_path, api_token="too-short"))
-    assert result["ready"] is False
-    assert next(x for x in result["checks"] if x["name"] == "api_token")["status"] == "fail"
-    assert "too-short" not in str(result)
+    for token in ("too-short", "a" * 48):
+        result = run_preflight(_config(tmp_path, api_token=token))
+        assert result["ready"] is False
+        assert next(x for x in result["checks"] if x["name"] == "api_token")["status"] == "fail"
+        assert token not in str(result)
 
 
 def test_preflight_blocks_http_and_missing_public_url(tmp_path):
