@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.9.0-rc.1 (full integration regression coverage; free rules default; optional Gemini adapter)  
+**Version:** 0.9.1 (deployment readiness preflight and operational checklist; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -302,3 +302,15 @@ Environment variables:
 - The default remains `free_rules`; CI does not call Gemini or require an API key.
 - Release candidate identifier: `0.9.0-rc.1`. This is a test candidate, not a production certification or public deployment.
 - CI checks remain compileall, Ruff, pip-audit, and the complete pytest suite. No merge, tag, release publication, or deployment is performed by this branch.
+
+
+## v0.9.1 deployment readiness audit
+
+- Adds `PYTHONPATH=src python -m syntra_team.deployment_preflight`, a local configuration audit that does not make network requests or print secrets.
+- The preflight blocks weak/missing API tokens (minimum 32 characters), non-HTTPS public URLs, relative database paths, backup paths inside the live database directory, disabled/invalid scheduled backups, and non-writable storage parents.
+- External AI mode is reported as a warning unless `free_rules` is active. Free rules remains the default.
+- Adds `SYNTRA_PUBLIC_BASE_URL` and explicitly wires `SYNTRA_MEMORY_DB` from Pydantic environment settings into the SQLite store. Hosted deployments must use an absolute path on persistent storage.
+- Tightens backup retention to remove only regular files with the exact managed timestamp filename format; similarly named unrelated files and symlinks are preserved.
+- Adds `DEPLOYMENT_READINESS.md` with TLS/HSTS, reverse-proxy, trusted client-IP, persistent SQLite, scheduled backup, recovery drill, and public-exposure acceptance checks.
+- HSTS remains a TLS-edge responsibility. The preflight cannot prove a live certificate, HTTP redirect, HSTS response, durable hosting volume, proxy configuration, or off-device recovery.
+- No hosting resources were created, no public service was deployed, and no merge or release publication was performed.
