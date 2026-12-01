@@ -71,3 +71,11 @@ def test_preflight_rejects_backup_directory_inside_live_database_directory(tmp_p
     result = run_preflight(config)
     assert result["ready"] is False
     assert next(x for x in result["checks"] if x["name"] == "backup_location")["status"] == "fail"
+
+
+def test_preflight_rejects_backup_directory_that_contains_database_directory(tmp_path):
+    config = _config(tmp_path)
+    config.backup_dir = str(tmp_path / "persistent")
+    result = run_preflight(config)
+    assert result["ready"] is False
+    assert next(x for x in result["checks"] if x["name"] == "backup_location")["status"] == "fail"
