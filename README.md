@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.9.1 (deployment readiness preflight and operational checklist; free rules default; optional Gemini adapter)  
+**Version:** 0.9.2 (disaster recovery and security regression audit; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -314,3 +314,12 @@ Environment variables:
 - Adds `DEPLOYMENT_READINESS.md` with TLS/HSTS, reverse-proxy, trusted client-IP, persistent SQLite, scheduled backup, recovery drill, and public-exposure acceptance checks.
 - HSTS remains a TLS-edge responsibility. The preflight cannot prove a live certificate, HTTP redirect, HSTS response, durable hosting volume, proxy configuration, or off-device recovery.
 - No hosting resources were created, no public service was deployed, and no merge or release publication was performed.
+
+
+## v0.9.2 disaster recovery and security audit
+
+- Verifies the SQLite file signature and minimum header length before running integrity checks; empty, truncated, and malformed files are rejected.
+- Adds regression tests for failed staged backup/restore operations, temporary-file cleanup, preservation of live data, backup scheduler continuation, token rotation, fail-closed authentication, and dashboard cache/security headers.
+- Adds [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) with a supervised recovery drill and API token rotation procedure.
+- The API token is loaded at startup. Rotating it requires updating the server-side secret and restarting the application; the application has one shared bearer token, not individual accounts.
+- CI does not prove real hosting storage durability, live TLS/proxy configuration, or off-device backup recovery. No deployment is performed by this audit.
