@@ -1,6 +1,6 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.9.2 (disaster recovery and security regression audit; free rules default; optional Gemini adapter)  
+**Version:** 0.9.3-rc.1 (release-candidate review; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
 **Language:** Python 3.11+
 
@@ -323,3 +323,12 @@ Environment variables:
 - Adds [DISASTER_RECOVERY.md](DISASTER_RECOVERY.md) with a supervised recovery drill and API token rotation procedure.
 - The API token is loaded at startup. Rotating it requires updating the server-side secret and restarting the application; the application has one shared bearer token, not individual accounts.
 - CI does not prove real hosting storage durability, live TLS/proxy configuration, or off-device backup recovery. No deployment is performed by this audit.
+
+
+## v0.9.3-rc.1 release-candidate review
+
+- Separates development/test dependencies from runtime dependencies; CI installs and audits both sets.
+- Updates the scheduled read-only repository scan to GitHub Actions checkout v6 and setup-python v6.
+- Adds CLI regression tests for Markdown output, JSON output, and invalid format handling.
+- Keeps the application in supervised, review-only mode. The default `free_rules` mode does not call an external AI provider.
+- This is a release candidate, not a production approval. See [RELEASE_CANDIDATE_REVIEW.md](RELEASE_CANDIDATE_REVIEW.md) for acceptance results and remaining deployment gates.
