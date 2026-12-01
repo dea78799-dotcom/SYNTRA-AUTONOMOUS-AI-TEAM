@@ -2,7 +2,7 @@
 
 ## Review decision
 
-**CI acceptance: pending final GitHub Actions run. Production release: not approved.**
+**CI acceptance: PASS — compile, Ruff, pip-audit, and 107 tests passed. Production release: not approved.**
 
 This review branch is based on v0.9.2 commit `712eab741ee439bbce514199309ca324583409b4`. It does not merge to `main`, publish a release, or deploy a service.
 
@@ -36,7 +36,7 @@ The candidate is accepted by CI only when all of the following pass on the final
 - Dashboard and application versions match.
 - All registered API routes remain protected by the shared Bearer-token dependency, except the explicitly public health and static dashboard routes.
 
-The scheduled scan workflow itself is not a production security audit. Its CLI behavior is tested with mocked scanner results; no external Gemini request or repository write is performed by these tests.
+The scheduled scan workflow itself is not a production security audit. Its CLI behavior and workflow configuration are tested with mocked scanner results; the scheduled workflow was not manually dispatched during this review. No external Gemini request or repository write is performed by these tests.
 
 ## Known limitations and deployment gates
 
