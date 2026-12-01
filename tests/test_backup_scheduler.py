@@ -80,3 +80,17 @@ def test_cycle_does_not_overwrite_live_database(tmp_path):
     run_backup_cycle(source, folder, retention_count=3)
     with sqlite3.connect(source) as db:
         assert db.execute("SELECT value FROM entries").fetchone()[0] == "unchanged"
+
+
+def test_retention_preserves_symlinks_even_with_managed_backup_name(tmp_path):
+    source, folder = tmp_path / "live.sqlite3", tmp_path / "backups"
+    _database(source, "safe")
+    folder.mkdir()
+    target = folder / "unmanaged-target.txt"
+    target.write_text("keep", encoding="utf-8")
+    link = folder / "syntra-20260101T010203123456Z.sqlite3"
+    link.symlink_to(target)
+    run_backup_cycle(source, folder, retention_count=1)
+    run_backup_cycle(source, folder, retention_count=1)
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == "keep"
