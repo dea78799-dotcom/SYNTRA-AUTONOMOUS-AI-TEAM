@@ -12,6 +12,13 @@ def verify_database(path: str | Path) -> dict:
     database = Path(path)
     if not database.is_file():
         raise FileNotFoundError(f"Database does not exist: {database}")
+    try:
+        with database.open("rb") as stream:
+            header = stream.read(100)
+    except OSError:
+        raise
+    if len(header) < 100 or header[:16] != b"SQLite format 3\\x00":
+        raise ValueError("Database cannot be read or is not a valid SQLite database.")
     uri = f"{database.resolve().as_uri()}?mode=ro"
     try:
         with sqlite3.connect(uri, uri=True, timeout=10) as db:
