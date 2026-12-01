@@ -24,7 +24,7 @@ from .security_headers import SecurityHeadersMiddleware
 from .abuse_protection import AbuseProtectionMiddleware
 
 service = TeamService()
-memory_store = SharedMemory()
+memory_store = SharedMemory(settings.memory_db)
 task_store = TaskStore(memory_store.db_path)
 
 
