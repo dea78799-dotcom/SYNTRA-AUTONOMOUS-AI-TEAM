@@ -64,7 +64,8 @@ def run_preflight(config=settings) -> dict:
         backup_resolved = backup_dir.resolve()
         separate_backup_path = (
             backup_resolved != db_parent
-            and db_parent not in backup_resolved.parents
+            and not backup_resolved.is_relative_to(db_parent)
+            and not db_parent.is_relative_to(backup_resolved)
         )
     checks.append({
         "name": "backup_location",
