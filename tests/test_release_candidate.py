@@ -16,7 +16,7 @@ def _client(monkeypatch, tmp_path):
 
 
 def test_release_candidate_version_and_complete_ten_role_roster():
-    assert __version__ == "0.9.1"
+    assert __version__ == "0.9.2"
     assert len(AGENTS) == 9
     assert {agent.key for agent in AGENTS} == {
         "research", "developer", "frontend", "backend", "database",
@@ -44,7 +44,7 @@ def test_health_and_dashboard_are_public_but_dashboard_has_current_version():
         assert health.status_code == 200
         assert health.json()["version"] == __version__
         assert dashboard.status_code == 200
-        assert "v0.9.1" in dashboard.text
+        assert "v0.9.2" in dashboard.text
 
 
 def test_plan_orchestration_memory_and_task_board_contracts(monkeypatch, tmp_path):
