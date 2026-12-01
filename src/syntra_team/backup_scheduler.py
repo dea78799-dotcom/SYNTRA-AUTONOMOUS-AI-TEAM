@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 import tempfile
@@ -11,6 +12,7 @@ from .backup import create_backup, restore_backup, verify_database
 
 
 BACKUP_PREFIX = "syntra-"
+_MANAGED_BACKUP_NAME = re.compile(r"^syntra-\\d{8}T\\d{12}Z\\.sqlite3$")
 
 
 def run_backup_cycle(database_path: str | Path, backup_dir: str | Path,
@@ -24,7 +26,7 @@ def run_backup_cycle(database_path: str | Path, backup_dir: str | Path,
     destination = directory / f"{BACKUP_PREFIX}{stamp}.sqlite3"
     result = create_backup(source, destination)
     candidates = sorted(
-        (p for p in directory.glob(f"{BACKUP_PREFIX}*.sqlite3") if p.is_file()),
+        (p for p in directory.glob(f"{BACKUP_PREFIX}*.sqlite3")\n         if p.is_file() and not p.is_symlink() and _MANAGED_BACKUP_NAME.fullmatch(p.name)),
         key=lambda p: (p.stat().st_mtime_ns, p.name),
         reverse=True,
     )
