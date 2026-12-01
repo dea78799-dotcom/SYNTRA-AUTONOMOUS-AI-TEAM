@@ -33,11 +33,14 @@ def test_retention_never_deletes_unmanaged_files(tmp_path):
     source, folder = tmp_path / "live.sqlite3", tmp_path / "backups"
     _database(source, "safe")
     unrelated = folder / "keep-this.txt"
+    misleading = folder / "syntra-not-a-backup.sqlite3"
     folder.mkdir()
     unrelated.write_text("preserve", encoding="utf-8")
+    misleading.write_text("preserve too", encoding="utf-8")
     run_backup_cycle(source, folder, retention_count=1)
     run_backup_cycle(source, folder, retention_count=1)
     assert unrelated.read_text(encoding="utf-8") == "preserve"
+    assert misleading.read_text(encoding="utf-8") == "preserve too"
 
 
 def test_retention_count_is_bounded(tmp_path):
