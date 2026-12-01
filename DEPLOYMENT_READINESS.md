@@ -1,6 +1,6 @@
 # SYNTRA deployment readiness checklist
 
-This is an operator runbook, not a deployment script. The v0.9.1 audit does not create hosting resources, configure DNS, issue certificates, or publish the service.
+This is an operator runbook, not a deployment script. The v0.9.3-rc.1 review does not create hosting resources, configure DNS, issue certificates, or publish the service.
 
 ## Required environment
 
