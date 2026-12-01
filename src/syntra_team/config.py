@@ -5,6 +5,8 @@ class Settings(BaseSettings):
     # External AI calls are opt-in. The default never sends data outside this app.
     ai_mode: str = "free_rules"
     api_token: str = ""
+    public_base_url: str = ""
+    memory_db: str = "data/syntra_memory.sqlite3"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.8-flash"
     gemini_timeout_seconds: float = 20.0
