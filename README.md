@@ -307,7 +307,7 @@ Environment variables:
 ## v0.9.1 deployment readiness audit
 
 - Adds `PYTHONPATH=src python -m syntra_team.deployment_preflight`, a local configuration audit that does not make network requests or print secrets.
-- The preflight blocks weak/missing API tokens (minimum 32 characters), non-HTTPS public URLs, relative database paths, backup paths inside the live database directory, disabled/invalid scheduled backups, and non-writable storage parents.
+- The preflight blocks missing/short or low-diversity API tokens, non-HTTPS public URLs, relative database paths, backup paths nested with the live database directory, disabled/invalid scheduled backups, and non-writable database or backup storage parents.
 - External AI mode is reported as a warning unless `free_rules` is active. Free rules remains the default.
 - Adds `SYNTRA_PUBLIC_BASE_URL` and explicitly wires `SYNTRA_MEMORY_DB` from Pydantic environment settings into the SQLite store. Hosted deployments must use an absolute path on persistent storage.
 - Tightens backup retention to remove only regular files with the exact managed timestamp filename format; similarly named unrelated files and symlinks are preserved.
