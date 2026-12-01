@@ -6,8 +6,8 @@ from syntra_team.deployment_preflight import run_preflight
 def _config(tmp_path, **overrides):
     database_dir = tmp_path / "persistent" / "app"
     backup_dir = tmp_path / "persistent" / "backups"
-    database_dir.mkdir(parents=True)
-    backup_dir.mkdir(parents=True)
+    database_dir.mkdir(parents=True, exist_ok=True)
+    backup_dir.mkdir(parents=True, exist_ok=True)
     values = {
         "api_token": "a" * 48,
         "public_base_url": "https://syntra.example",
