@@ -14,13 +14,14 @@ def run_preflight(config=settings) -> dict:
     checks: list[dict[str, str]] = []
 
     token = str(config.api_token).strip()
+    token_ok = len(token) >= 32 and len(set(token)) >= 12
     checks.append({
         "name": "api_token",
-        "status": "pass" if len(token) >= 32 else "fail",
+        "status": "pass" if token_ok else "fail",
         "detail": (
-            "Server token length meets the 32-character minimum."
-            if len(token) >= 32
-            else "Set SYNTRA_API_TOKEN to a unique secret with at least 32 characters."
+            "Server token meets the minimum length and character-diversity checks."
+            if token_ok
+            else "Set SYNTRA_API_TOKEN to a unique secret with at least 32 characters and sufficient character diversity."
         ),
     })
 
@@ -101,6 +102,22 @@ def run_preflight(config=settings) -> dict:
             "The nearest existing database parent directory is writable."
             if writable
             else "Ensure the mounted database volume exists and is writable by the application user."
+        ),
+    })
+
+    backup_writable = False
+    if backup_absolute:
+        parent = backup_dir.resolve()
+        while not parent.exists() and parent != parent.parent:
+            parent = parent.parent
+        backup_writable = parent.is_dir() and os.access(parent, os.W_OK)
+    checks.append({
+        "name": "backup_storage_writable",
+        "status": "pass" if backup_writable else "fail",
+        "detail": (
+            "The nearest existing backup parent directory is writable."
+            if backup_writable
+            else "Ensure the backup volume exists and is writable by the application user."
         ),
     })
 
