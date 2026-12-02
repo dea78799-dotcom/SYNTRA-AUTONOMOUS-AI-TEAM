@@ -1,8 +1,8 @@
 # SYNTRA AUTONOMOUS AI TEAM
 
-**Version:** 0.9.3-rc.1 (release-candidate review; free rules default; optional Gemini adapter)  
+**Version:** 0.9.3-rc.2 (final security and compatibility verification; free rules default; optional Gemini adapter)  
 **Provider mode:** Deterministic free rules; no AI API key required  
-**Language:** Python 3.11+
+**Language:** Python 3.11–3.13 (CI compatibility matrix)
 
 SYNTRA Autonomous AI Team is a supervised workflow prototype with one CEO coordinator and nine specialist roles: Research, Developer, Frontend, Backend, Database, Security, QA & Code Review, DevOps, and Business.
 
@@ -135,7 +135,7 @@ The scanner is not a full security audit and cannot guarantee that a repository 
 ## v0.6.0 persistent task tracking and controlled knowledge
 
 - **Persistent task board:** `POST /api/tasks/plans` creates a dependency-ordered plan and stores it in the same SQLite database. `GET /api/tasks` lists tasks; `GET /api/tasks/plans/{plan_id}` reads a plan; `PATCH /api/tasks/{task_id}` updates a task status.
-- **Authenticated status changes:** every status update requires a valid server-side Bearer token; the audit actor is assigned by the server. Allowed states are `pending`, `in_progress`, `blocked`, `completed`, and `cancelled`. Terminal tasks cannot be reopened, and a task cannot be completed until all dependencies are completed.
+- **Authenticated status changes:** every status update requires a valid server-side Bearer token; the audit actor is assigned by the server as `shared_bearer_token` because this release uses one shared credential, not individual user identities. Allowed states are `pending`, `in_progress`, `blocked`, `completed`, and `cancelled`. Terminal tasks cannot be reopened, and a task cannot be completed until all dependencies are completed.
 - **Controlled shared knowledge:** `POST /api/memory/proposals` submits a knowledge proposal. It remains invisible to agents until a human approves it with `PATCH /api/memory/proposals/{proposal_id}`. Rejected proposals never enter shared memory.
 - **Review queue:** `GET /api/memory/proposals` lists pending or reviewed proposals. The approval decision and authenticated token-holder audit label are retained.
 - **Persistence:** task plans, task states, status history, knowledge proposals, and approved notes share the configured SQLite database. Use persistent disk when deploying.
@@ -195,7 +195,7 @@ Google's official compatibility documentation: https://ai.google.dev/gemini-api/
 - Configure `SYNTRA_API_TOKEN` as a server-side environment secret. If it is missing, protected APIs fail closed with HTTP 503; missing or invalid credentials receive HTTP 401.
 - The dashboard asks for the token when opened and sends it in the Authorization header. Do not save the token in source code, browser storage, Git, screenshots, or chat.
 - `GET /health` remains public and reports only basic service health. `GET /api/team`, `GET /api/ai/status`, and all task/memory/scan/proposal APIs require the server-side Bearer token.
-- Task status and knowledge-review audit identities are derived server-side as `api_token_holder`; caller-supplied `approved_by` or `reviewed_by` values are ignored. A valid token authorizes operator actions but does not provide individual user accounts or non-repudiation.
+- Task status and knowledge-review audit identities are derived server-side as `shared_bearer_token`; caller-supplied `approved_by` or `reviewed_by` values are ignored. A valid token authorizes operator actions but does not provide individual user accounts or non-repudiation.
 - Use HTTPS in any hosted deployment. Token authentication is a basic shared-secret gate, not user accounts, role-based access control, or protection against a compromised device.
 - For a minor's project, an adult should configure and manage the server secret and review hosting/provider terms before public deployment.
 
@@ -332,3 +332,11 @@ Environment variables:
 - Adds CLI regression tests for Markdown output, JSON output, and invalid format handling.
 - Keeps the application in supervised, review-only mode. The default `free_rules` mode does not call an external AI provider.
 - This is a release candidate, not a production approval. See [RELEASE_CANDIDATE_REVIEW.md](RELEASE_CANDIDATE_REVIEW.md) for acceptance results and remaining deployment gates.
+
+
+## v0.9.3-rc.2 final verification
+
+- CI tests Python 3.11, 3.12, and 3.13 independently.
+- CI installs the development dependency set once; it includes runtime dependencies.
+- Task and knowledge-review audit entries use the explicit `shared_bearer_token` actor label. This is an authenticated shared credential, not an individual account identity.
+- See [RELEASE_CANDIDATE_RC2.md](RELEASE_CANDIDATE_RC2.md) for final verification scope and remaining deployment gates.
