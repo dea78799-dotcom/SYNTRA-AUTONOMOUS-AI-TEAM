@@ -22,4 +22,4 @@ async def require_api_token(request: Request) -> str:
             detail="Valid bearer token required.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return "api_token_holder"
+    return "shared_bearer_token"
