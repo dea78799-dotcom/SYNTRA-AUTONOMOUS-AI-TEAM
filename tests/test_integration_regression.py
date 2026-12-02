@@ -70,7 +70,7 @@ def test_task_api_enforces_dependency_order_end_to_end(monkeypatch, tmp_path):
         )
         assert completed.status_code == 200
         assert completed.json()["task"]["status"] == "completed"
-        assert completed.json()["task"]["updated_by"] == "api_token_holder"
+        assert completed.json()["task"]["updated_by"] == "shared_bearer_token"
 
 
 def test_knowledge_api_requires_approval_before_shared_visibility(monkeypatch, tmp_path):
@@ -90,7 +90,7 @@ def test_knowledge_api_requires_approval_before_shared_visibility(monkeypatch, t
         )
         assert approved.status_code == 200
         assert approved.json()["visible_to_agents"] is True
-        assert approved.json()["proposal"]["reviewed_by"] == "api_token_holder"
+        assert approved.json()["proposal"]["reviewed_by"] == "shared_bearer_token"
         notes = client.get("/api/memory/context/security").json()["shared_notes"]
         assert any(note["note"] == "Only verified facts enter shared memory." for note in notes)
 
