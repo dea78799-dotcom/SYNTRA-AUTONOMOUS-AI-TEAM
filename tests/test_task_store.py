@@ -81,7 +81,7 @@ def test_task_and_knowledge_api(tmp_path, monkeypatch):
             "status": "in_progress", "approved_by": "spoofed-user"
         })
         assert task_update.status_code == 200
-        assert task_update.json()["task"]["updated_by"] == "api_token_holder"
+        assert task_update.json()["task"]["updated_by"] == "shared_bearer_token"
         assert task_update.json()["approval_basis"] == "valid_server_bearer_token"
         proposal = client.post("/api/memory/proposals", json={
             "note": "Use Python 3.11.", "proposed_by": "research"
@@ -92,5 +92,5 @@ def test_task_and_knowledge_api(tmp_path, monkeypatch):
         })
         assert reviewed.status_code == 200
         assert reviewed.json()["visible_to_agents"] is True
-        assert reviewed.json()["proposal"]["reviewed_by"] == "api_token_holder"
+        assert reviewed.json()["proposal"]["reviewed_by"] == "shared_bearer_token"
         assert client.get("/api/memory/context/developer").json()["shared_notes"][0]["note"] == "Use Python 3.11."
