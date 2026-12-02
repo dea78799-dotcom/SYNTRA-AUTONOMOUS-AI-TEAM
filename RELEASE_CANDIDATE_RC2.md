@@ -2,7 +2,7 @@
 
 ## Decision
 
-**Automated verification: pending the final CI run on this exact commit. Production release: not approved.**
+**Automated verification: PASS on Python 3.11, 3.12, and 3.13. Production release: not approved.**
 
 This branch continues from v0.9.3-rc.1 and remains isolated from `main`. It does not create a Pull Request, merge, tag, public release, or deployment.
 
@@ -25,7 +25,7 @@ This branch continues from v0.9.3-rc.1 and remains isolated from `main`. It does
 
 ## Compatibility verification
 
-The final CI matrix must pass on Python 3.11, 3.12, and 3.13. Each matrix job compiles source, runs Ruff, audits the combined runtime/development dependency set with pip-audit, and executes the complete pytest suite.
+The final CI matrix passed on Python 3.11, 3.12, and 3.13. Each matrix job compiled source, passed Ruff, reported no known vulnerabilities with pip-audit, and passed all 107 pytest tests. CI run: https://github.com/dea78799-dotcom/SYNTRA-AUTONOMOUS-AI-TEAM/actions/runs/46802255749.
 
 The dependency ranges remain bounded but are not pinned by a generated lockfile. This review does not claim byte-for-byte reproducible dependency resolution.
 
