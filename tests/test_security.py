@@ -63,7 +63,7 @@ def test_task_and_knowledge_audit_actor_comes_from_server(tmp_path, monkeypatch)
         json={"status": "in_progress", "approved_by": "forged-user"},
     )
     assert task_response.status_code == 200
-    assert task_response.json()["task"]["updated_by"] == "api_token_holder"
+    assert task_response.json()["task"]["updated_by"] == "shared_bearer_token"
 
     proposal = client.post(
         "/api/memory/proposals",
@@ -74,4 +74,4 @@ def test_task_and_knowledge_audit_actor_comes_from_server(tmp_path, monkeypatch)
         json={"decision": "approved", "reviewed_by": "forged-user"},
     )
     assert review.status_code == 200
-    assert review.json()["proposal"]["reviewed_by"] == "api_token_holder"
+    assert review.json()["proposal"]["reviewed_by"] == "shared_bearer_token"
